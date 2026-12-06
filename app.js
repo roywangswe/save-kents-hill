@@ -3,7 +3,7 @@
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch, runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch, runTransaction, where } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,17 +34,25 @@ function renderPledges() {
 async function refreshCount() { try { pledgeCount = (await getCountFromServer(collection(db, 'pledges'))).data().count; renderPledges(); } catch (e) { console.warn(e); } }
 
 const io = new IntersectionObserver(entries => { for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); loadPhoto(en.target); } }, { root: null, rootMargin: '200px' });
-async function loadPhoto(img) {
-  const id = img.dataset.photo; if (!id) return;
+// A story's photos live in photos/<story id>: { list: [...] } (older stories: { data: '...' }).
+async function loadPhoto(fig) {
+  const id = fig.dataset.photo; if (!id) return;
   try {
-    if (!photoCache.has(id)) { const s = await getDoc(doc(db, 'photos', id)); photoCache.set(id, s.exists() ? s.data().data : ''); }
-    const d = photoCache.get(id); if (okImg(d)) img.src = d; else img.remove();
-  } catch (e) { img.remove(); }
+    if (!photoCache.has(id)) { const s = await getDoc(doc(db, 'photos', id)); const d = s.exists() ? s.data() : {}; photoCache.set(id, (Array.isArray(d.list) ? d.list : d.data ? [d.data] : []).filter(okImg)); }
+    const list = photoCache.get(id); if (!list.length) { fig.remove(); return; }
+    const main = fig.querySelector('img'); main.src = list[0];
+    if (list.length > 1) {
+      const strip = document.createElement('div'); strip.className = 'thumbs';
+      list.forEach((src, i) => { const t = document.createElement('button'); t.type = 'button'; t.className = 'thumb' + (i ? '' : ' on'); t.setAttribute('aria-label', 'Show photo ' + (i + 1) + ' of ' + list.length); const im = document.createElement('img'); im.src = src; im.alt = ''; t.appendChild(im); t.onclick = () => { main.src = src; strip.querySelectorAll('.thumb').forEach(x => x.classList.toggle('on', x === t)); }; strip.appendChild(t); });
+      fig.appendChild(strip);
+    }
+  } catch (e) { fig.remove(); }
 }
+const photoCount = s => s.photoCount || (s.hasPhoto ? 1 : 0);
 function renderStories() {
   $('sCount').textContent = stories.length ? stories.length + (stories.length === 1 ? ' story' : ' stories') + (lastStory ? ' so far' : '') : '';
-  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${s.hasPhoto ? '' : ' np'}">${s.hasPhoto ? `<img data-photo="${esc(s.id)}" alt="${esc(s.title || 'Photo from ' + s.name)}">` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${isAdmin ? `<button class="del" data-del="${esc(s.id)}">Remove story</button>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
-  $('car').querySelectorAll('img[data-photo]').forEach(i => io.observe(i));
+  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${isAdmin ? `<button class="del" data-del="${esc(s.id)}">Remove story</button>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
+  $('car').querySelectorAll('[data-photo]').forEach(i => io.observe(i));
   $('moreS').hidden = !lastStory;
 }
 async function loadStories(more) {
@@ -80,10 +88,11 @@ function renderOrg() {
   $('vRows').innerHTML = signups.length ? [...signups].sort((a, b) => (b.at || 0) - (a.at || 0)).map(s => `<tr><td><b>${esc(s.name)}</b><br><span class="note">${esc(s.rel || '')}${s.year ? ' ’' + esc(String(s.year).slice(-2)) : ''}${s.job ? ' · ' + esc(s.job) : ''}</span></td><td>${esc(s.email)}${s.phone ? '<br>' + esc(s.phone) : ''}</td><td>${esc((s.areas || []).join(', '))}${s.note ? '<br><span class="note">' + esc(s.note) + '</span>' : ''}</td><td>${esc(s.gift || '—')}<br><span class="note">${esc(s.hours || '')}</span></td></tr>`).join('') : '<tr><td colspan="4" class="note">No sign-ups yet.</td></tr>';
   void amt;
 }
+const subPhotos = s => (Array.isArray(s.photos) ? s.photos : s.photo ? [s.photo] : []).filter(okImg);
 function renderQueue() {
   const list = [...queue].sort((a, b) => (a.at || 0) - (b.at || 0));
   $('qCount').textContent = list.length ? '(' + list.length + ')' : ''; $('navQ').textContent = list.length ? ' (' + list.length + ' to review)' : '';
-  $('queue').innerHTML = list.length ? list.map(s => { const ok = okImg(s.photo); return `<div class="qi${ok ? '' : ' np'}">${ok ? `<img src="${esc(s.photo)}" alt="Submitted photo">` : ''}<div><h3>${esc(s.title || 'Untitled')}</h3><div class="note">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p>${esc(s.body)}</p><div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
+  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi${ph.length ? '' : ' np'}">${ph.length ? `<div class="qpics">${ph.map((src, i) => `<img src="${esc(src)}" alt="Submitted photo ${i + 1}">`).join('')}</div>` : ''}<div><h3>${esc(s.title || 'Untitled')}</h3><div class="note">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p>${esc(s.body)}</p><div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
 }
 
 /* ---------- static buttons ---------- */
@@ -100,7 +109,7 @@ $('csvP').onclick = async e => {
 };
 $('copyMail').onclick = e => copy(mailText(), e.currentTarget);
 $('copyPost').onclick = e => copy(postText(), e.currentTarget);
-$('copyLetter').onclick = e => copy(settings.letter || $('letterBody').innerText.replace(/^Draft letter[^\n]*\n+/, ''), e.currentTarget);
+$('copyLetter').onclick = e => copy(settings.letter || $('letterBody').innerText.replace(/^Dated December[^\n]*\n+/, ''), e.currentTarget);
 const step = d => { const c = $('car'), w = c.firstElementChild?.getBoundingClientRect().width || c.clientWidth; c.scrollBy({ left: d * (w + 16), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
 $('prevS').onclick = () => step(-1); $('nextS').onclick = () => step(1); $('moreS').onclick = () => loadStories(true);
 $('car').addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
@@ -125,15 +134,22 @@ function blocked(text) {
 }
 
 /* ---------- photo downscale (kept small: photos live in the free database) ---------- */
-let photoData = '';
+const MAX_PHOTOS = 3, MAX_WAITING = 5;
+let photoData = [];
+async function shrink(f) {
+  const img = await createImageBitmap(f); let max = 1000, q = .74, out = '';
+  for (let i = 0; i < 8; i++) { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length < 160000) break; max *= .85; q = Math.max(.5, q - .05); }
+  return out;
+}
+function showPreviews() { $('sPrev').innerHTML = photoData.map((src, i) => `<img src="${src}" alt="Photo ${i + 1} preview">`).join(''); $('sPrev').hidden = !photoData.length; }
 $('sPhoto').onchange = async () => {
-  const f = $('sPhoto').files[0]; photoData = ''; $('sPrev').hidden = true; if (!f) return;
-  try {
-    const img = await createImageBitmap(f); let max = 1000, q = .74, out = '';
-    for (let i = 0; i < 8; i++) { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length < 160000) break; max *= .85; q = Math.max(.5, q - .05); }
-    photoData = out; $('sPrev').src = out; $('sPrev').hidden = false; say($('sMsg'), '');
-  } catch { say($('sMsg'), 'That image could not be read. Try a JPEG or PNG.', true); }
+  const files = [...$('sPhoto').files]; photoData = []; showPreviews(); if (!files.length) return;
+  const use = files.slice(0, MAX_PHOTOS);
+  try { for (const f of use) photoData.push(await shrink(f)); showPreviews(); say($('sMsg'), files.length > MAX_PHOTOS ? 'Only the first ' + MAX_PHOTOS + ' photos will be included.' : ''); }
+  catch { photoData = []; showPreviews(); say($('sMsg'), 'One of those images could not be read. Try JPEG or PNG files.', true); }
 };
+// Each person can have up to MAX_WAITING stories in the review queue: submissions/<uid>_1 … <uid>_5.
+async function myWaiting() { return (await getDocs(query(collection(db, 'submissions'), where('by', '==', user.uid)))).docs.map(d => d.id); }
 
 /* ---------- saving ---------- */
 async function save(btn, msgEl, fn, ok) {
@@ -179,9 +195,13 @@ $('helpForm').onsubmit = async e => {
 $('storyForm').onsubmit = async e => {
   e.preventDefault(); const m = $('sMsg'), name = $('sName').value.trim(), body = $('sBody').value.trim();
   if (!name || !body) return say(m, 'Please add your name and your story.', true);
-  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photo: photoData, at: Date.now() };
+  if (!user) return say(m, 'Still connecting. Please try again in a moment.', true);
+  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photos: photoData.slice(0, MAX_PHOTOS), by: user.uid, at: Date.now() };
   if (blocked([d.name, d.year, d.title, d.body].join(' \n '))) return say(m, 'Your story contains language we can’t accept. Please revise it and try again.', true);
-  if (await save($('sSubmit'), m, () => setDoc(doc(db, 'submissions', user.uid), d), 'Thank you! Your story has been sent to the organizers and will appear in the slideshow once it’s approved.')) { $('storyForm').reset(); photoData = ''; $('sPrev').hidden = true; }
+  let slot = 0;
+  try { const used = await myWaiting(); for (let i = 1; i <= MAX_WAITING; i++) if (!used.includes(user.uid + '_' + i)) { slot = i; break; } } catch (err) { console.warn(err); }
+  if (!slot) return say(m, 'You already have ' + MAX_WAITING + ' stories waiting for review. Please submit more once an organizer has reviewed them.', true);
+  if (await save($('sSubmit'), m, () => setDoc(doc(db, 'submissions', user.uid + '_' + slot), d), 'Thank you! Your story has been sent to the organizers and will appear in the slideshow once it’s approved. You can submit another.')) { $('storyForm').reset(); photoData = []; showPreviews(); }
 };
 $('setForm').onsubmit = async e => {
   e.preventDefault();
@@ -197,9 +217,9 @@ $('queue').addEventListener('click', async e => {
   try {
     const batch = writeBatch(db);
     if (b.dataset.ok) {
-      const ref = doc(collection(db, 'stories')), hasPhoto = okImg(s.photo);
-      batch.set(ref, { name: s.name, year: s.year || '', title: s.title || '', body: s.body, at: s.at || Date.now(), approvedAt: Date.now(), hasPhoto });
-      if (hasPhoto) batch.set(doc(db, 'photos', ref.id), { data: s.photo });
+      const ref = doc(collection(db, 'stories')), ph = subPhotos(s);
+      batch.set(ref, { name: s.name, year: s.year || '', title: s.title || '', body: s.body, at: s.at || Date.now(), approvedAt: Date.now(), hasPhoto: ph.length > 0, photoCount: ph.length });
+      if (ph.length) batch.set(doc(db, 'photos', ref.id), { list: ph });
     }
     batch.delete(doc(db, 'submissions', id));
     await batch.commit();
@@ -266,7 +286,6 @@ async function prefill() {
   try {
     const [p, a] = await Promise.all([getDoc(doc(db, 'pledges', user.uid)), getDoc(doc(db, 'pledgeAmounts', user.uid))]);
     if (p.exists()) { const d = p.data(); $('pName').value = d.name || ''; $('pRel').value = d.rel || 'Alum'; $('pYear').value = d.year || ''; $('pTown').value = d.town || ''; $('pSig').value = d.esig?.signature || ''; $('pSig').dispatchEvent(new Event('input')); $('pConsent').checked = d.esig?.consent === true; if (a.exists()) $('pAmt').value = a.data().amount || ''; say($('pMsg'), 'You’ve already signed. Thank you! Submitting again updates your entry.'); }
-    const s = await getDoc(doc(db, 'submissions', user.uid));
-    if (s.exists() && !isAdmin) say($('sMsg'), 'Your story is waiting for an organizer’s review. Submitting again will replace it.');
+    if (!isAdmin) { const n = (await myWaiting()).length; if (n) say($('sMsg'), n === 1 ? 'You have 1 story waiting for an organizer’s review. You can submit another.' : 'You have ' + n + ' stories waiting for an organizer’s review.'); }
   } catch (e) { console.warn(e); }
 }

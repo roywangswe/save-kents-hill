@@ -82,17 +82,22 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Stories waiting for review: one per visitor, never public.
-    match /submissions/{uid} {
-      allow read: if isMe(uid) || isAdmin();
-      allow create, update: if isMe(uid)
-        && request.resource.data.keys().hasOnly(['name', 'year', 'title', 'body', 'photo', 'at'])
+    // Stories waiting for review: up to 5 per visitor (IDs <uid>_1 … <uid>_5), each with up to 3 photos. Never public.
+    function photoOk(p, i) {
+      return p.size() <= i || (p[i] is string && p[i].size() <= 350000 && p[i].matches('^data:image/(jpeg|png|webp);base64,.*'));
+    }
+    match /submissions/{subId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
+      allow create, update: if signedIn()
+        && subId.matches(request.auth.uid + '_[1-5]')
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'year', 'title', 'body', 'photos', 'by', 'at'])
         && req(request.resource.data.name, 100) && str(request.resource.data.year, 80)
         && str(request.resource.data.title, 120) && req(request.resource.data.body, 4000)
-        && str(request.resource.data.photo, 350000)
-        && (request.resource.data.photo == '' || request.resource.data.photo.matches('^data:image/(jpeg|png|webp);base64,.*'))
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 3
+        && photoOk(request.resource.data.photos, 0) && photoOk(request.resource.data.photos, 1) && photoOk(request.resource.data.photos, 2)
         && request.resource.data.at is number;
-      allow delete: if isMe(uid) || isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
     }
 
     // Approved stories and their photos: public to read, organizers only to write.
