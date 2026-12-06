@@ -3,7 +3,7 @@
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch, runTransaction, where } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch, runTransaction, where, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +18,7 @@ $('areas').innerHTML = AREAS.map((a, i) => `<label><input type="checkbox" value=
 
 /* ---------- state ---------- */
 let user = null, isAdmin = false, settings = {}, stats = {}, recent = [], pledgeCount = 0;
-let stories = [], lastStory = null, queue = [], signups = [], amounts = [];
+let stories = [], lastStory = null, queue = [], signups = [], amounts = [], allPledges = [];
 const photoCache = new Map();
 const adminUnsubs = [];
 
@@ -86,9 +86,24 @@ function renderShare() {
 function renderOrg() {
   const amt = new Map(amounts.map(a => [a.id, a.amount]));
   $('vCount').textContent = signups.length ? '(' + signups.length + ')' : '';
-  $('vRows').innerHTML = signups.length ? [...signups].sort((a, b) => (b.at || 0) - (a.at || 0)).map(s => `<tr><td><b>${esc(s.name)}</b><br><span class="note">${esc(s.rel || '')}${s.year ? ' ’' + esc(String(s.year).slice(-2)) : ''}${s.job ? ' · ' + esc(s.job) : ''}</span></td><td>${esc(s.email)}${s.phone ? '<br>' + esc(s.phone) : ''}</td><td>${esc((s.areas || []).join(', '))}${s.note ? '<br><span class="note">' + esc(s.note) + '</span>' : ''}</td><td>${esc(s.gift || '—')}<br><span class="note">${esc(s.hours || '')}</span></td></tr>`).join('') : '<tr><td colspan="4" class="note">No sign-ups yet.</td></tr>';
-  void amt;
+  $('vRows').innerHTML = signups.length ? [...signups].sort((a, b) => (b.at || 0) - (a.at || 0)).map(s => `<tr><td><b>${esc(s.name)}</b><br><span class="note">${esc(s.rel || '')}${s.year ? ' ’' + esc(String(s.year).slice(-2)) : ''}${s.job ? ' · ' + esc(s.job) : ''}</span></td><td>${esc(s.email)}${s.phone ? '<br>' + esc(s.phone) : ''}</td><td>${esc((s.areas || []).join(', '))}${s.note ? '<br><span class="note">' + esc(s.note) + '</span>' : ''}</td><td>${esc(s.gift || '—')}<br><span class="note">${esc(s.hours || '')}</span></td><td><button class="rm" data-rmv="${esc(s.id)}" aria-label="Remove ${esc(s.name)}’s sign-up" title="Remove">×</button></td></tr>`).join('') : '<tr><td colspan="5" class="note">No sign-ups yet.</td></tr>';
+  $('plCount').textContent = allPledges.length ? '(' + allPledges.length + ')' : '';
+  $('plRows').innerHTML = allPledges.length ? [...allPledges].sort((a, b) => (b.at || 0) - (a.at || 0)).map(p => `<tr><td><b>${esc(p.name)}</b></td><td><span class="note">${esc(p.rel || '')}${p.year ? ' ’' + esc(String(p.year).slice(-2)) : ''}${p.town ? ' · ' + esc(p.town) : ''}</span></td><td>${amt.get(p.id) ? money(amt.get(p.id)) : '—'}</td><td>${p.at ? esc(new Date(p.at).toLocaleDateString()) : ''}</td><td><button class="rm" data-rmp="${esc(p.id)}" aria-label="Remove ${esc(p.name)}’s pledge" title="Remove">×</button></td></tr>`).join('') : '<tr><td colspan="5" class="note">No pledges yet.</td></tr>';
 }
+// Organizer deletes, each confirmed first. Removing a pledge also removes its private amount;
+// the public total then recalculates from the remaining amounts (organizer view does this).
+$('vRows').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rmv]'); if (!b || !isAdmin) return; const s = signups.find(x => x.id === b.dataset.rmv); if (!s) return;
+  if (!confirm('Delete ' + (s.name || 'this person') + '’s volunteer sign-up?\n\nThis can’t be undone.')) return;
+  b.disabled = true; try { await deleteDoc(doc(db, 'signups', s.id)); } catch (err) { console.warn(err); b.disabled = false; alert('Could not delete. Please try again.'); }
+});
+$('plRows').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rmp]'); if (!b || !isAdmin) return; const p = allPledges.find(x => x.id === b.dataset.rmp); if (!p) return;
+  if (!confirm('Delete ' + (p.name || 'this person') + '’s pledge and signature?\n\nThis removes them from the public signer list and the total. It can’t be undone.')) return;
+  b.disabled = true;
+  try { const batch = writeBatch(db); batch.delete(doc(db, 'pledges', p.id)); batch.delete(doc(db, 'pledgeAmounts', p.id)); await batch.commit(); refreshCount(); }
+  catch (err) { console.warn(err); b.disabled = false; alert('Could not delete. Please try again.'); }
+});
 const subPhotos = s => (Array.isArray(s.photos) ? s.photos : s.photo ? [s.photo] : []).filter(okImg);
 function renderQueue() {
   const list = [...queue].sort((a, b) => (a.at || 0) - (b.at || 0));
@@ -294,8 +309,9 @@ function setAdmin(on) {
   fillSettings();
   adminUnsubs.push(onSnapshot(collection(db, 'signups'), s => { signups = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'submissions'), s => { queue = s.docs.map(d => ({ id: d.id, ...d.data() })); renderQueue(); }, () => {}));
+  adminUnsubs.push(onSnapshot(collection(db, 'pledges'), s => { allPledges = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeAmounts'), s => {
-    amounts = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    amounts = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg();
     const total = amounts.reduce((t, a) => t + (+a.amount || 0), 0);
     if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now() }).catch(() => {});
   }, () => {}));
