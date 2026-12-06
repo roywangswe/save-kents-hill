@@ -179,6 +179,7 @@ nav.top a:hover{background:var(--blue2)}
 .slide.np{grid-template-columns:minmax(0,1fr)}
 .slide .pics{margin:0;display:flex;flex-direction:column;background:var(--blue2);min-height:0}
 .slide .pics>img{width:100%;height:100%;max-height:420px;object-fit:cover;display:block;flex:1;min-height:0}
+.album{display:inline-block;margin-top:12px;font-weight:600;color:var(--red)}
 .thumbs{display:flex;gap:6px;padding:6px}.thumb{flex:1;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;background:none;min-height:44px}.thumb.on{border-color:var(--red)}.thumb img{width:100%;height:56px;object-fit:cover;display:block}
 .slide .tx{padding:20px 22px}.slide .by{color:var(--mute);font-size:15px;margin-bottom:10px}
 .slide p{white-space:pre-wrap;margin:0;max-height:300px;overflow:auto}
@@ -203,6 +204,7 @@ nav.top a:hover{background:var(--blue2)}
     <div class="f"><label for="sTitle">Title</label><input id="sTitle" placeholder="e.g. Winter carnival, 1986"></div>
     <div class="f"><label for="sBody">Your story *</label><textarea id="sBody" rows="5"></textarea></div>
     <div class="f"><label for="sPhoto">Photos (optional, up to 3, JPEG or PNG)</label><input id="sPhoto" type="file" accept="image/*" multiple><div class="prev" id="sPrev" hidden></div></div>
+    <div class="f"><label for="sAlbum">Link to more photos (optional)</label><input id="sAlbum" type="url" inputmode="url" placeholder="https://photos.app.goo.gl/…"><div class="note" style="margin-top:4px">Have a whole album from a reunion or season? Paste a shared Google Photos, iCloud or Flickr link. Make sure anyone with the link can view it.</div></div>
     <p class="note">Every story is reviewed by an organizer before it appears. By submitting, you confirm you have the right to share these photos and that they may be shown publicly on this site. You can share several stories, each with up to 3 photos.</p>
     <button class="btn" id="sSubmit">Submit for review</button>
     <div class="msg" id="sMsg" role="status"></div>

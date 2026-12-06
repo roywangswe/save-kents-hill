@@ -91,11 +91,13 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && subId.matches(request.auth.uid + '_[1-5]')
         && request.resource.data.by == request.auth.uid
-        && request.resource.data.keys().hasOnly(['name', 'year', 'title', 'body', 'photos', 'by', 'at'])
+        && request.resource.data.keys().hasOnly(['name', 'year', 'title', 'body', 'photos', 'album', 'by', 'at'])
         && req(request.resource.data.name, 100) && str(request.resource.data.year, 80)
         && str(request.resource.data.title, 120) && req(request.resource.data.body, 4000)
         && request.resource.data.photos is list && request.resource.data.photos.size() <= 3
         && photoOk(request.resource.data.photos, 0) && photoOk(request.resource.data.photos, 1) && photoOk(request.resource.data.photos, 2)
+        && (!('album' in request.resource.data) || request.resource.data.album == ''
+          || (str(request.resource.data.album, 300) && request.resource.data.album.matches('^https://[^ <>]+$')))
         && request.resource.data.at is number;
       allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
     }

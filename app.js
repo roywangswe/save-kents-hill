@@ -49,9 +49,10 @@ async function loadPhoto(fig) {
   } catch (e) { fig.remove(); }
 }
 const photoCount = s => s.photoCount || (s.hasPhoto ? 1 : 0);
+const albumLink = s => /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? `<a class="album" href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">See more photos ↗</a>` : '';
 function renderStories() {
   $('sCount').textContent = stories.length ? stories.length + (stories.length === 1 ? ' story' : ' stories') + (lastStory ? ' so far' : '') : '';
-  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${isAdmin ? `<button class="del" data-del="${esc(s.id)}">Remove story</button>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
+  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${albumLink(s)}${isAdmin ? `<button class="del" data-del="${esc(s.id)}">Remove story</button>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
   $('car').querySelectorAll('[data-photo]').forEach(i => io.observe(i));
   $('moreS').hidden = !lastStory;
 }
@@ -92,7 +93,7 @@ const subPhotos = s => (Array.isArray(s.photos) ? s.photos : s.photo ? [s.photo]
 function renderQueue() {
   const list = [...queue].sort((a, b) => (a.at || 0) - (b.at || 0));
   $('qCount').textContent = list.length ? '(' + list.length + ')' : ''; $('navQ').textContent = list.length ? ' (' + list.length + ' to review)' : '';
-  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi${ph.length ? '' : ' np'}">${ph.length ? `<div class="qpics">${ph.map((src, i) => `<img src="${esc(src)}" alt="Submitted photo ${i + 1}">`).join('')}</div>` : ''}<div><h3>${esc(s.title || 'Untitled')}</h3><div class="note">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p>${esc(s.body)}</p><div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
+  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi${ph.length ? '' : ' np'}">${ph.length ? `<div class="qpics">${ph.map((src, i) => `<img src="${esc(src)}" alt="Submitted photo ${i + 1}">`).join('')}</div>` : ''}<div><h3>${esc(s.title || 'Untitled')}</h3><div class="note">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p>${esc(s.body)}</p>${s.album ? `<p class="note">Album link: ${esc(s.album)} ${albumLink(s) ? '(opens in a new tab: ' + albumLink(s) + ')' : '(not a valid https link, so it won’t be shown)'}</p>` : ''}<div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
 }
 
 /* ---------- static buttons ---------- */
@@ -196,7 +197,8 @@ $('storyForm').onsubmit = async e => {
   e.preventDefault(); const m = $('sMsg'), name = $('sName').value.trim(), body = $('sBody').value.trim();
   if (!name || !body) return say(m, 'Please add your name and your story.', true);
   if (!user) return say(m, 'Still connecting. Please try again in a moment.', true);
-  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photos: photoData.slice(0, MAX_PHOTOS), by: user.uid, at: Date.now() };
+  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photos: photoData.slice(0, MAX_PHOTOS), album: $('sAlbum').value.trim().slice(0, 300), by: user.uid, at: Date.now() };
+  if (d.album && !/^https:\/\/[^\s<>"']+$/.test(d.album)) return say(m, 'The album link should be a full web address starting with https://, or leave it blank.', true);
   if (blocked([d.name, d.year, d.title, d.body].join(' \n '))) return say(m, 'Your story contains language we can’t accept. Please revise it and try again.', true);
   let slot = 0;
   try { const used = await myWaiting(); for (let i = 1; i <= MAX_WAITING; i++) if (!used.includes(user.uid + '_' + i)) { slot = i; break; } } catch (err) { console.warn(err); }
@@ -218,7 +220,7 @@ $('queue').addEventListener('click', async e => {
     const batch = writeBatch(db);
     if (b.dataset.ok) {
       const ref = doc(collection(db, 'stories')), ph = subPhotos(s);
-      batch.set(ref, { name: s.name, year: s.year || '', title: s.title || '', body: s.body, at: s.at || Date.now(), approvedAt: Date.now(), hasPhoto: ph.length > 0, photoCount: ph.length });
+      batch.set(ref, { name: s.name, year: s.year || '', title: s.title || '', body: s.body, at: s.at || Date.now(), approvedAt: Date.now(), hasPhoto: ph.length > 0, photoCount: ph.length, album: /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? s.album : '' });
       if (ph.length) batch.set(doc(db, 'photos', ref.id), { list: ph });
     }
     batch.delete(doc(db, 'submissions', id));
