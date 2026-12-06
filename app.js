@@ -136,6 +136,12 @@ function blocked(text) {
 
 /* ---------- photo downscale (kept small: photos live in the free database) ---------- */
 const MAX_PHOTOS = 3, MAX_WAITING = 5;
+// Accepts "photos.app.goo.gl/abc", "www…" or "http(s)://…"; returns an https link, '' for blank, or null if it isn't a web address.
+function fixLink(v) {
+  v = v.trim(); if (!v) return '';
+  v = v.replace(/^http:\/\//i, 'https://'); if (!/^https:\/\//i.test(v)) v = 'https://' + v;
+  return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s<>"']*)?$/i.test(v) && v.length <= 300 ? v : null;
+}
 let photoData = [];
 async function shrink(f) {
   const img = await createImageBitmap(f); let max = 1000, q = .74, out = '';
@@ -147,7 +153,7 @@ function showPreviews() {
   $('sPrev').innerHTML = photoData.map((src, i) => `<div class="tile"><img src="${src}" alt="Photo ${i + 1} of ${photoData.length}"><button type="button" class="x" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button></div>`).join('');
   const left = MAX_PHOTOS - photoData.length;
   $('sAdd').style.display = left <= 0 ? 'none' : '';
-  $('sAdd').textContent = !photoData.length ? '+ Add photos' : '+ Add another photo (' + left + ' more allowed)';
+  $('sAdd').textContent = photoData.length ? '+ Add another photo' : '+ Add photos';
   $('sPhNote').textContent = left <= 0 ? 'That’s the maximum of ' + MAX_PHOTOS + ' photos. Remove one to add a different photo, or add an album link below.' : 'JPEG or PNG. Photos are resized for the web.';
 }
 $('sAdd').onclick = () => $('sPhoto').click();
@@ -208,8 +214,8 @@ $('storyForm').onsubmit = async e => {
   e.preventDefault(); const m = $('sMsg'), name = $('sName').value.trim(), body = $('sBody').value.trim();
   if (!name || !body) return say(m, 'Please add your name and your story.', true);
   if (!user) return say(m, 'Still connecting. Please try again in a moment.', true);
-  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photos: photoData.slice(0, MAX_PHOTOS), album: $('sAlbum').value.trim().slice(0, 300), by: user.uid, at: Date.now() };
-  if (d.album && !/^https:\/\/[^\s<>"']+$/.test(d.album)) return say(m, 'The album link should be a full web address starting with https://, or leave it blank.', true);
+  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photos: photoData.slice(0, MAX_PHOTOS), album: fixLink($('sAlbum').value), by: user.uid, at: Date.now() };
+  if (d.album === null) return say(m, 'That album link doesn’t look like a web address. Copy the share link from your photo app, or leave it blank.', true);
   if (blocked([d.name, d.year, d.title, d.body].join(' \n '))) return say(m, 'Your story contains language we can’t accept. Please revise it and try again.', true);
   let slot = 0;
   try { const used = await myWaiting(); for (let i = 1; i <= MAX_WAITING; i++) if (!used.includes(user.uid + '_' + i)) { slot = i; break; } } catch (err) { console.warn(err); }
