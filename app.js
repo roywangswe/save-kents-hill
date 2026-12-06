@@ -1,0 +1,262 @@
+// Save Kents Hill: site logic. Data lives in Google Firebase (Cloud Firestore).
+// Security is enforced by firestore.rules, not by this file.
+import { firebaseConfig } from './config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const status = t => { const s = $('status'); s.textContent = t || ''; s.classList.toggle('on', !!t); };
+const say = (el, t, err) => { el.textContent = t; el.className = 'msg' + (err ? ' err' : ''); };
+const okImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s);
+async function copy(text, btn) { const o = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy blocked: select and copy manually'; } setTimeout(() => btn.textContent = o, 1800); }
+
+const AREAS = ['Legal', 'Finance & accounting', 'Fundraising & development', 'Major gift prospects', 'Real estate & facilities', 'Education & admissions', 'Nonprofit governance', 'Marketing & PR', 'Press & media contacts', 'Social media', 'Events', 'Tech & web', 'Grant writing', 'Business & strategy', 'Volunteer time', 'Monetary gift'];
+$('areas').innerHTML = AREAS.map((a, i) => `<label><input type="checkbox" value="${esc(a)}" id="ar${i}">${esc(a)}</label>`).join('');
+
+/* ---------- state ---------- */
+let user = null, isAdmin = false, settings = {}, stats = {}, recent = [], pledgeCount = 0;
+let stories = [], lastStory = null, queue = [], signups = [], amounts = [];
+const photoCache = new Map();
+const adminUnsubs = [];
+
+/* ---------- renderers ---------- */
+function renderPledges() {
+  const total = +stats.pledgeTotal || 0;
+  $('pCount').textContent = pledgeCount.toLocaleString(); $('heroCount').textContent = pledgeCount.toLocaleString(); $('pTotal').textContent = money(total);
+  const goal = +settings.goal || 0; $('goalWrap').hidden = !goal;
+  if (goal) { $('goalBar').style.width = Math.min(100, total / goal * 100) + '%'; $('goalNote').textContent = money(total) + ' of ' + money(goal) + ' goal'; }
+  $('recentNote').hidden = pledgeCount <= recent.length;
+  $('signers').innerHTML = recent.length ? recent.map(p => `<li><span><b>${esc(p.name)}</b>${p.year ? ' ’' + esc(String(p.year).slice(-2)) : ''}<br><small>${esc(p.rel || '')}${p.town ? ' · ' + esc(p.town) : ''}</small></span><small>${p.at ? new Date(p.at).toLocaleDateString() : ''}</small></li>`).join('') : '<li class="note">Be the first to sign.</li>';
+}
+async function refreshCount() { try { pledgeCount = (await getCountFromServer(collection(db, 'pledges'))).data().count; renderPledges(); } catch (e) { console.warn(e); } }
+
+const io = new IntersectionObserver(entries => { for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); loadPhoto(en.target); } }, { root: null, rootMargin: '200px' });
+async function loadPhoto(img) {
+  const id = img.dataset.photo; if (!id) return;
+  try {
+    if (!photoCache.has(id)) { const s = await getDoc(doc(db, 'photos', id)); photoCache.set(id, s.exists() ? s.data().data : ''); }
+    const d = photoCache.get(id); if (okImg(d)) img.src = d; else img.remove();
+  } catch (e) { img.remove(); }
+}
+function renderStories() {
+  $('sCount').textContent = stories.length ? stories.length + (stories.length === 1 ? ' story' : ' stories') + (lastStory ? ' so far' : '') : '';
+  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${s.hasPhoto ? '' : ' np'}">${s.hasPhoto ? `<img data-photo="${esc(s.id)}" alt="${esc(s.title || 'Photo from ' + s.name)}">` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${isAdmin ? `<button class="del" data-del="${esc(s.id)}">Remove story</button>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
+  $('car').querySelectorAll('img[data-photo]').forEach(i => io.observe(i));
+  $('moreS').hidden = !lastStory;
+}
+async function loadStories(more) {
+  try {
+    const q = more && lastStory ? query(collection(db, 'stories'), orderBy('at', 'desc'), startAfter(lastStory), limit(12)) : query(collection(db, 'stories'), orderBy('at', 'desc'), limit(12));
+    const snap = await getDocs(q);
+    const got = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    stories = more ? stories.concat(got) : got;
+    lastStory = snap.docs.length === 12 ? snap.docs[snap.docs.length - 1] : null;
+    renderStories();
+  } catch (e) { console.warn(e); $('car').innerHTML = '<div class="empty" style="flex:1">Stories could not be loaded right now.</div>'; }
+}
+function renderLetter() {
+  const t = (settings.letter || '').trim();
+  if (t) $('letterBody').innerHTML = t.split(/\n\s*\n/).map(p => `<p>${esc(p.trim())}</p>`).join('');
+}
+const shareUrl = () => /^https:\/\//.test(settings.url || '') ? settings.url : location.origin + '/';
+const mailText = () => `Subject: Kents Hill is closing. Help us save it.\n\nHi,\n\nYou may have heard that Kents Hill School plans to close on June 30, 2027, after more than 200 years. Many of us found out with no warning.\n\nA group of alumni, parents and students is organizing to save the school. We are gathering signatures, skills and pledges to show the Board of Trustees there is a real community ready to help.\n\nPlease take two minutes to sign the pledge, tell us how you can help, and share a memory:\n${shareUrl()}\n\nThen forward this to everyone you know from the Hill.\n\nThank you,`;
+const postText = () => `Kents Hill School is set to close June 30, 2027. We’re organizing to save it. Sign the pledge, offer your skills and share your Kents Hill story: ${shareUrl()} #SaveKentsHill`;
+function renderShare() {
+  const u = shareUrl(), e = encodeURIComponent;
+  $('mailText').textContent = mailText();
+  const links = [['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + e(u)], ['X / Twitter', 'https://twitter.com/intent/tweet?text=' + e(postText())], ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + e(u)], ['Email', 'mailto:?subject=' + e('Help save Kents Hill School') + '&body=' + e(mailText().replace(/^Subject:.*\n\n/, ''))]];
+  $('sbtns').innerHTML = links.map(([n, h]) => `<a class="btn${n === 'Facebook' ? '' : ' alt'}" href="${esc(h)}" ${n === 'Email' ? '' : 'target="_blank" rel="noopener"'}>${n}</a>`).join('') + '<button class="btn alt" id="copyLink">Copy link</button>';
+  $('shareNote').textContent = 'Link: ' + u;
+  $('copyLink').onclick = ev => copy(u, ev.currentTarget);
+  const ce = settings.email && /^[^\s<>@]+@[^\s<>@]+$/.test(settings.email) ? settings.email : '';
+  $('contact').innerHTML = ce ? `Email the organizing committee at <a href="mailto:${esc(ce)}">${esc(ce)}</a>.` : 'Organizer contact details will be posted soon.';
+}
+function renderOrg() {
+  const amt = new Map(amounts.map(a => [a.id, a.amount]));
+  $('vCount').textContent = signups.length ? '(' + signups.length + ')' : '';
+  $('vRows').innerHTML = signups.length ? [...signups].sort((a, b) => (b.at || 0) - (a.at || 0)).map(s => `<tr><td><b>${esc(s.name)}</b><br><span class="note">${esc(s.rel || '')}${s.year ? ' ’' + esc(String(s.year).slice(-2)) : ''}${s.job ? ' · ' + esc(s.job) : ''}</span></td><td>${esc(s.email)}${s.phone ? '<br>' + esc(s.phone) : ''}</td><td>${esc((s.areas || []).join(', '))}${s.note ? '<br><span class="note">' + esc(s.note) + '</span>' : ''}</td><td>${esc(s.gift || '—')}<br><span class="note">${esc(s.hours || '')}</span></td></tr>`).join('') : '<tr><td colspan="4" class="note">No sign-ups yet.</td></tr>';
+  void amt;
+}
+function renderQueue() {
+  const list = [...queue].sort((a, b) => (a.at || 0) - (b.at || 0));
+  $('qCount').textContent = list.length ? '(' + list.length + ')' : ''; $('navQ').textContent = list.length ? ' (' + list.length + ' to review)' : '';
+  $('queue').innerHTML = list.length ? list.map(s => { const ok = okImg(s.photo); return `<div class="qi${ok ? '' : ' np'}">${ok ? `<img src="${esc(s.photo)}" alt="Submitted photo">` : ''}<div><h3>${esc(s.title || 'Untitled')}</h3><div class="note">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p>${esc(s.body)}</p><div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
+}
+
+/* ---------- static buttons ---------- */
+const csv = (rows, cols) => [cols.join(',')].concat(rows.map(r => cols.map(c => { let v = r[c]; if (Array.isArray(v)) v = v.join('; '); if (c === 'at' && v) v = new Date(v).toLocaleString(); return '"' + String(v ?? '').replace(/"/g, '""') + '"'; }).join(','))).join('\n');
+$('csvV').onclick = e => copy(csv(signups, ['name', 'email', 'phone', 'rel', 'year', 'job', 'areas', 'gift', 'hours', 'note', 'at']), e.currentTarget);
+$('csvP').onclick = async e => {
+  const btn = e.currentTarget; btn.textContent = 'Preparing…';
+  try {
+    const all = (await getDocs(collection(db, 'pledges'))).docs.map(d => ({ id: d.id, ...d.data() }));
+    const amt = new Map(amounts.map(a => [a.id, a.amount]));
+    btn.textContent = 'Copy pledges as CSV';
+    copy(csv(all.map(p => ({ ...p, amount: amt.get(p.id) || 0, signature: p.esig?.signature || '', consent: p.esig?.consent ? 'yes' : '', signedAt: p.esig?.signedAt || '' })), ['name', 'rel', 'year', 'town', 'amount', 'signature', 'consent', 'signedAt']), btn);
+  } catch { btn.textContent = 'Could not load pledges'; }
+};
+$('copyMail').onclick = e => copy(mailText(), e.currentTarget);
+$('copyPost').onclick = e => copy(postText(), e.currentTarget);
+$('copyLetter').onclick = e => copy(settings.letter || $('letterBody').innerText.replace(/^Draft letter[^\n]*\n+/, ''), e.currentTarget);
+const step = d => { const c = $('car'), w = c.firstElementChild?.getBoundingClientRect().width || c.clientWidth; c.scrollBy({ left: d * (w + 16), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+$('prevS').onclick = () => step(-1); $('nextS').onclick = () => step(1); $('moreS').onclick = () => loadStories(true);
+$('car').addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+
+/* ---------- typed e-signature ---------- */
+const norm = s => s.trim().replace(/\s+/g, ' ').toLowerCase();
+const today = () => new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+$('pSig').addEventListener('input', () => { const v = $('pSig').value.trim(); $('sigLine').textContent = v; $('sigDate').textContent = v ? 'Signed electronically · ' + today() : ''; });
+
+/* ---------- word filter (first line of defence; organizer review is the real gate) ---------- */
+const STEMS = ['fuck', 'shit', 'cunt', 'bitch', 'whore', 'slut', 'nigg', 'fagg', 'porn', 'pussy', 'blowjob', 'handjob', 'dildo', 'cumshot', 'jizz', 'wank', 'twat', 'motherf', 'asshole', 'tranny', 'xxx', 'onlyfans', 'viagra'];
+const EXACT = ['ass', 'arse', 'cock', 'tits', 'tit', 'piss', 'fag', 'nude', 'nudes', 'boobs', 'kkk', 'retard', 'retarded', 'kike', 'spic', 'chink', 'penis', 'vagina', 'cumming'];
+const LEET = { '0': 'o', '1': 'i', '!': 'i', '|': 'i', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '8': 'b', '+': 't' };
+function blocked(text) {
+  const t = String(text).toLowerCase().replace(/[01!|3458@$7+]/g, c => LEET[c]);
+  const tokens = t.split(/\s+/).map(w => w.replace(/[^a-z]/g, '')).filter(Boolean);
+  if (tokens.some(w => EXACT.includes(w) || EXACT.includes(w.replace(/s$/, '')))) return true;
+  if (STEMS.some(s => tokens.some(w => w.includes(s)))) return true;
+  const spaced = t.replace(/(\b[a-z]\b[\s.\-_*]*){3,}/g, m => ' ' + m.replace(/[^a-z]/g, '') + ' ');
+  if (spaced !== t && STEMS.concat(EXACT).some(s => spaced.split(/\s+/).includes(s))) return true;
+  return /https?:\/\/|www\./.test(t) && /\b(click|free|win|buy|deal|promo|bonus)\b/.test(t);
+}
+
+/* ---------- photo downscale (kept small: photos live in the free database) ---------- */
+let photoData = '';
+$('sPhoto').onchange = async () => {
+  const f = $('sPhoto').files[0]; photoData = ''; $('sPrev').hidden = true; if (!f) return;
+  try {
+    const img = await createImageBitmap(f); let max = 1000, q = .74, out = '';
+    for (let i = 0; i < 8; i++) { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length < 160000) break; max *= .85; q = Math.max(.5, q - .05); }
+    photoData = out; $('sPrev').src = out; $('sPrev').hidden = false; say($('sMsg'), '');
+  } catch { say($('sMsg'), 'That image could not be read. Try a JPEG or PNG.', true); }
+};
+
+/* ---------- saving ---------- */
+async function save(btn, msgEl, fn, ok) {
+  if (!user) { say(msgEl, 'Still connecting. Please try again in a moment.', true); return false; }
+  btn.disabled = true;
+  try { await fn(); say(msgEl, ok); return true; }
+  catch (e) { console.warn(e); say(msgEl, e?.code === 'permission-denied' ? 'That entry was refused. Please check every field and try again.' : 'Something went wrong. Please check your connection and try again.', true); return false; }
+  finally { btn.disabled = false; }
+}
+const PLEDGE_CONSENT = 'I agree that typing my name above is my electronic signature on this pledge.';
+$('pledgeForm').onsubmit = async e => {
+  e.preventDefault(); const m = $('pMsg'), name = $('pName').value.trim().replace(/\s+/g, ' ');
+  const sig = $('pSig').value.trim().replace(/\s+/g, ' ');
+  if (!name) return say(m, 'Please enter your name.', true);
+  if (!sig) return say(m, 'Please type your full name as your signature.', true);
+  if (norm(sig) !== norm(name)) return say(m, 'Your signature should match the full name you entered above.', true);
+  if (!$('pConsent').checked) return say(m, 'Please tick the box to confirm your electronic signature.', true);
+  if (blocked(name + ' ' + $('pTown').value)) return say(m, 'Please enter your real name and town.', true);
+  const amt = Math.min(100000000, Math.max(0, parseFloat($('pAmt').value.replace(/[^0-9.]/g, '')) || 0));
+  const now = Date.now();
+  const pledge = { name: name.slice(0, 100), rel: $('pRel').value, year: $('pYear').value.replace(/\D/g, '').slice(0, 4), town: $('pTown').value.trim().slice(0, 80), at: now,
+    esig: { signature: sig.slice(0, 100), consent: true, consentText: PLEDGE_CONSENT, pledgeText: $('pledgeText').textContent.trim().slice(0, 2000), signedAt: new Date(now).toISOString() } };
+  const wasNew = !(await getDoc(doc(db, 'pledges', user.uid)).catch(() => null))?.exists();
+  const ok = await save($('pSubmit'), m, async () => { const b = writeBatch(db); b.set(doc(db, 'pledges', user.uid), pledge); b.set(doc(db, 'pledgeAmounts', user.uid), { amount: amt, at: now }); await b.commit(); }, 'Thank you, ' + name + '. Your signature is on the pledge. Signing again from this device updates your entry.');
+  if (ok && wasNew) refreshCount();
+};
+$('helpForm').onsubmit = async e => {
+  e.preventDefault(); const m = $('hMsg'), name = $('hName').value.trim(), email = $('hEmail').value.trim();
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say(m, 'Please enter your name and a valid email.', true);
+  const d = { name: name.slice(0, 100), email: email.slice(0, 200), phone: $('hPhone').value.trim().slice(0, 40), rel: $('hRel').value, year: $('hYear').value.replace(/\D/g, '').slice(0, 4), job: $('hJob').value.trim().slice(0, 150), areas: [...document.querySelectorAll('#areas input:checked')].map(i => i.value), gift: $('hGift').value, hours: $('hHours').value, note: $('hNote').value.trim().slice(0, 3000), at: Date.now() };
+  await save($('hSubmit'), m, () => setDoc(doc(db, 'signups', user.uid), d), 'Thank you, ' + name + '. The committee will be in touch. Sending again from this device updates your details.');
+};
+$('storyForm').onsubmit = async e => {
+  e.preventDefault(); const m = $('sMsg'), name = $('sName').value.trim(), body = $('sBody').value.trim();
+  if (!name || !body) return say(m, 'Please add your name and your story.', true);
+  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photo: photoData, at: Date.now() };
+  if (blocked([d.name, d.year, d.title, d.body].join(' \n '))) return say(m, 'Your story contains language we can’t accept. Please revise it and try again.', true);
+  if (await save($('sSubmit'), m, () => setDoc(doc(db, 'submissions', user.uid), d), 'Thank you! Your story has been sent to the organizers and will appear in the slideshow once it’s approved.')) { $('storyForm').reset(); photoData = ''; $('sPrev').hidden = true; }
+};
+$('setForm').onsubmit = async e => {
+  e.preventDefault();
+  const d = { email: $('cEmail').value.trim().slice(0, 200), url: $('cUrl').value.trim().slice(0, 300), goal: Math.max(0, parseFloat($('cGoal').value.replace(/[^0-9.]/g, '')) || 0), letter: $('cLetter').value.slice(0, 20000) };
+  await save($('cSave'), $('cMsg'), () => setDoc(doc(db, 'site', 'settings'), d), 'Settings saved.');
+};
+
+/* ---------- organizer actions ---------- */
+$('queue').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || !isAdmin) return; const id = b.dataset.ok || b.dataset.no; const s = queue.find(q => q.id === id); if (!s) return;
+  if (b.dataset.no && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to delete'; return; }
+  b.disabled = true;
+  try {
+    const batch = writeBatch(db);
+    if (b.dataset.ok) {
+      const ref = doc(collection(db, 'stories')), hasPhoto = okImg(s.photo);
+      batch.set(ref, { name: s.name, year: s.year || '', title: s.title || '', body: s.body, at: s.at || Date.now(), approvedAt: Date.now(), hasPhoto });
+      if (hasPhoto) batch.set(doc(db, 'photos', ref.id), { data: s.photo });
+    }
+    batch.delete(doc(db, 'submissions', id));
+    await batch.commit();
+    if (b.dataset.ok) loadStories(false);
+  } catch (err) { console.warn(err); b.disabled = false; b.textContent = 'Failed, try again'; }
+});
+$('car').addEventListener('click', async e => {
+  const id = e.target.dataset?.del; if (!id || !isAdmin) return;
+  if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Click again to remove'; return; }
+  try { const b = writeBatch(db); b.delete(doc(db, 'stories', id)); b.delete(doc(db, 'photos', id)); await b.commit(); stories = stories.filter(s => s.id !== id); renderStories(); }
+  catch { e.target.textContent = 'Could not remove'; }
+});
+$('orgBtn').onclick = async () => {
+  if (!auth || (user && !user.isAnonymous)) return;
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $('orgMsg').textContent = e?.code === 'auth/popup-blocked' ? 'Allow pop-ups for this site, then try again.' : e?.code === 'auth/unauthorized-domain' ? 'Add this domain under Firebase Authentication → Settings → Authorized domains.' : ''; }
+};
+$('signOut').onclick = () => signOut(auth);
+
+/* ---------- start ---------- */
+renderPledges(); renderLetter(); renderShare();
+let app, auth, db;
+if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.apiKey)) {
+  status('Preview only: the pledge, sign-up and story forms are not live yet.');
+} else {
+  app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
+  const slow = setTimeout(() => status('Still connecting to the campaign data…'), 10000);
+  const done = () => { clearTimeout(slow); if ($('status').textContent.startsWith('Still')) status(''); };
+
+  onSnapshot(doc(db, 'site', 'settings'), s => { done(); settings = s.exists() ? s.data() : {}; renderPledges(); renderLetter(); renderShare(); if (isAdmin) fillSettings(); }, () => done());
+  onSnapshot(doc(db, 'site', 'stats'), s => { stats = s.exists() ? s.data() : {}; renderPledges(); }, () => {});
+  onSnapshot(query(collection(db, 'pledges'), orderBy('at', 'desc'), limit(20)), s => { done(); recent = s.docs.map(d => d.data()); renderPledges(); }, () => {});
+  refreshCount(); loadStories(false);
+
+  onAuthStateChanged(auth, async u => {
+    if (!u) { user = null; setAdmin(false); signInAnonymously(auth).catch(e => { console.warn(e); status('Could not connect. Check that Anonymous sign-in is enabled in Firebase (setup guide step 4).'); }); return; }
+    user = u;
+    $('orgBtn').textContent = u.isAnonymous ? 'Organizer sign in' : 'Signed in as ' + (u.email || 'organizer');
+    let admin = false;
+    if (!u.isAnonymous && u.email) { try { admin = (await getDoc(doc(db, 'admins', u.email.toLowerCase()))).exists(); } catch { admin = false; } }
+    $('orgMsg').textContent = !u.isAnonymous && !admin ? 'This account is not on the organizer list. ' : '';
+    if (!u.isAnonymous && !admin) $('orgMsg').insertAdjacentHTML('beforeend', '<button id="so2" style="background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit">Sign out</button>'), $('so2').onclick = () => signOut(auth);
+    setAdmin(admin);
+    prefill();
+  });
+}
+function fillSettings() { if (document.activeElement?.closest('#setForm')) return; $('cEmail').value = settings.email || ''; $('cUrl').value = settings.url || ''; $('cGoal').value = settings.goal || ''; $('cLetter').value = settings.letter || ''; }
+function setAdmin(on) {
+  if (on === isAdmin) return; isAdmin = on;
+  $('organizers').hidden = !on; $('navOrg').hidden = !on;
+  while (adminUnsubs.length) adminUnsubs.pop()();
+  renderStories();
+  if (!on) return;
+  fillSettings();
+  adminUnsubs.push(onSnapshot(collection(db, 'signups'), s => { signups = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
+  adminUnsubs.push(onSnapshot(collection(db, 'submissions'), s => { queue = s.docs.map(d => ({ id: d.id, ...d.data() })); renderQueue(); }, () => {}));
+  adminUnsubs.push(onSnapshot(collection(db, 'pledgeAmounts'), s => {
+    amounts = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    const total = amounts.reduce((t, a) => t + (+a.amount || 0), 0);
+    if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now() }).catch(() => {});
+  }, () => {}));
+}
+async function prefill() {
+  if (!user) return;
+  try {
+    const [p, a] = await Promise.all([getDoc(doc(db, 'pledges', user.uid)), getDoc(doc(db, 'pledgeAmounts', user.uid))]);
+    if (p.exists()) { const d = p.data(); $('pName').value = d.name || ''; $('pRel').value = d.rel || 'Alum'; $('pYear').value = d.year || ''; $('pTown').value = d.town || ''; $('pSig').value = d.esig?.signature || ''; $('pSig').dispatchEvent(new Event('input')); if (a.exists()) $('pAmt').value = a.data().amount || ''; say($('pMsg'), 'You’ve already signed. Thank you! Submitting again updates your entry.'); }
+    const s = await getDoc(doc(db, 'submissions', user.uid));
+    if (s.exists() && !isAdmin) say($('sMsg'), 'Your story is waiting for an organizer’s review. Submitting again will replace it.');
+  } catch (e) { console.warn(e); }
+}

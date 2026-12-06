@@ -1,0 +1,95 @@
+rules_version = '2';
+// Save Kents Hill: Firestore security rules.
+// Paste this whole file into Firebase console → Firestore Database → Rules, then click Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function hasEmail() { return signedIn() && request.auth.token.get('email', null) is string; }
+    function isAdmin() {
+      return hasEmail() && request.auth.token.get('email_verified', false) == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()));
+    }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function req(v, max) { return str(v, max) && v.size() > 0; }
+
+    // Organizers: one document per organizer, ID = their Google email in lowercase. Added by hand in the console.
+    match /admins/{adminEmail} {
+      allow read: if hasEmail() && request.auth.token.email.lower() == adminEmail;
+      allow write: if false;
+    }
+
+    // Public settings (letter of intent, contact email, goal) and pledge total.
+    match /site/{docId} {
+      allow read: if true;
+      allow write: if isAdmin() && (docId == 'settings' || docId == 'stats');
+    }
+
+    // Public pledge signatures: one per visitor, written only by that visitor.
+    match /pledges/{uid} {
+      allow read: if true;
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'rel', 'year', 'town', 'at', 'esig'])
+        && req(request.resource.data.name, 100) && str(request.resource.data.rel, 40)
+        && str(request.resource.data.year, 4) && str(request.resource.data.town, 80)
+        && request.resource.data.at is number
+        && request.resource.data.esig is map
+        && request.resource.data.esig.keys().hasOnly(['signature', 'consent', 'consentText', 'pledgeText', 'signedAt'])
+        && req(request.resource.data.esig.signature, 100)
+        && request.resource.data.esig.consent == true
+        && req(request.resource.data.esig.consentText, 300)
+        && req(request.resource.data.esig.pledgeText, 2000)
+        && req(request.resource.data.esig.signedAt, 40);
+      allow delete: if isAdmin();
+    }
+
+    // Private pledge amounts: the signer and organizers only.
+    match /pledgeAmounts/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['amount', 'at'])
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 0 && request.resource.data.amount <= 100000000
+        && request.resource.data.at is number;
+      allow delete: if isAdmin();
+    }
+
+    // Volunteer sign-ups: private to the person and organizers.
+    match /signups/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'rel', 'year', 'job', 'areas', 'gift', 'hours', 'note', 'at'])
+        && req(request.resource.data.name, 100) && req(request.resource.data.email, 200)
+        && str(request.resource.data.phone, 40) && str(request.resource.data.rel, 40)
+        && str(request.resource.data.year, 4) && str(request.resource.data.job, 150)
+        && request.resource.data.areas is list && request.resource.data.areas.size() <= 20
+        && str(request.resource.data.gift, 40) && str(request.resource.data.hours, 40)
+        && str(request.resource.data.note, 3000) && request.resource.data.at is number;
+      allow delete: if isAdmin();
+    }
+
+    // Stories waiting for review: one per visitor, never public.
+    match /submissions/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'year', 'title', 'body', 'photo', 'at'])
+        && req(request.resource.data.name, 100) && str(request.resource.data.year, 80)
+        && str(request.resource.data.title, 120) && req(request.resource.data.body, 4000)
+        && str(request.resource.data.photo, 350000)
+        && (request.resource.data.photo == '' || request.resource.data.photo.matches('^data:image/(jpeg|png|webp);base64,.*'))
+        && request.resource.data.at is number;
+      allow delete: if isMe(uid) || isAdmin();
+    }
+
+    // Approved stories and their photos: public to read, organizers only to write.
+    match /stories/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /photos/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

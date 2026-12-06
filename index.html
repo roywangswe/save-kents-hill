@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Kents Hill School has announced it will close in June 2027. Alumni, parents, students and friends are organizing to save it. Sign the pledge, offer your skills and share your story.">
+<meta property="og:title" content="Save Kents Hill">
+<meta property="og:description" content="Kents Hill School is set to close June 30, 2027. Help us save it: sign the pledge, offer your skills, share your story.">
+<meta property="og:type" content="website">
+<title>Save Kents Hill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: earnest, urgent, warm — a community rallying for a place it loves.
+   IDEA: a campaign broadside posted on the dorm bulletin board, 1824 to now.
+   PICTURE: a watercolor of the hall and its bell tower, set like a print pinned to the board.
+   COLOUR+TYPE: deep lake blue, clean white, one brick-red accent; Archivo 800 heads, Source Sans body.
+   LAYOUT: hero scene, sticky nav, then pledge / help / stories / letter / share bands. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1826);--ink:light-dark(#0f1c2b,#eef3f8);--mute:light-dark(#4b5b6c,#a9b7c6);--blue:light-dark(#12355b,#0f2a48);--blue2:light-dark(#e8eff7,#13263b);--red:#b8322a;--line:light-dark(#d5dee8,#264059);--card:light-dark(#fff,#112236)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h2{font-size:clamp(30px,4vw,44px)}h3{font-size:21px}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:62ch;margin:0 0 1.5em}
+label{display:block;font-weight:600;font-size:15px;margin:0 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:8px;border:0;background:var(--red);color:#fff;font:700 16px Archivo,sans-serif;cursor:pointer;text-decoration:none}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:wait}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.f{margin-bottom:14px}
+.note{font-size:14px;color:var(--mute)}.msg{margin-top:12px;font-weight:600}.msg.err{color:var(--red)}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--blue);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(36px,6vw,80px) max(5vw,16px) 0}
+.hero h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.01em;margin-bottom:.25em}
+.hero p{font-size:19px;color:#d9e4f0;max-width:34ch}
+.hero .facts{display:flex;flex-wrap:wrap;gap:10px 22px;margin:18px 0 26px;font-size:15px;color:#c3d3e4}
+.hero .facts b{color:#fff;font-family:Archivo;font-size:22px;display:block}
+.hero .art{margin:0 0 clamp(28px,5vw,64px);align-self:center;justify-self:center;max-width:460px;background:#fff;padding:12px;border-radius:4px;box-shadow:0 18px 40px #0006;transform:rotate(1.2deg)}
+.hero .art img{display:block;width:100%;height:auto;max-height:560px;object-fit:cover;object-position:top}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:clamp(28px,5vw,64px)}
+.hero .btn.alt{color:#fff;border-color:#ffffff66}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.cta{margin-bottom:8px}.hero .art{max-width:340px;transform:none}}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Save Kents Hill</h1>
+      <p>The school announced it will close at the end of this year, and alumni, parents and students learned about it with everyone else. We think 200 years deserves a fight. Join us.</p>
+      <div class="facts">
+        <span><b>1824</b>founded in Readfield, Maine</span>
+        <span><b>June 30, 2027</b>announced closing date</span>
+        <span><b id="heroCount">—</b>people pledged so far</span>
+      </div>
+      <div class="cta">
+        <a class="btn" href="#pledge">Sign the pledge</a>
+        <a class="btn alt" href="#help">Offer your skills</a>
+      </div>
+    </div>
+    <figure class="art">
+      <img src="hero.jpg" width="900" height="1220" alt="Watercolor painting of a stone hall with a slate mansard roof and a white bell tower, framed by green trees">
+    </figure>
+  </div>
+</header>
+
+<style>
+nav.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}
+nav.top a{flex:none;padding:10px 14px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav.top a:hover{background:var(--blue2)}
+.status{display:none;background:#fff4d6;color:#4a3800;padding:10px max(5vw,16px);font-size:15px}
+.status.on{display:block}
+</style>
+<nav class="top" aria-label="Sections"><div class="wrap">
+  <a href="#pledge">Pledge</a><a href="#help">Get involved</a><a href="#stories">Stories &amp; photos</a><a href="#letter">Letter of intent</a><a href="#share">Spread the word</a><a href="#organizers" id="navOrg" hidden>Organizers<span id="navQ"></span></a>
+</div></nav>
+<div class="status" id="status" role="status"></div>
+
+<style>
+.pl{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px)}
+.pledgeText{background:var(--blue2);border-left:5px solid var(--red);padding:18px 20px;border-radius:6px;font-size:18px;margin-bottom:20px}
+.esig{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:16px}
+.esig .line{font:italic 600 26px/1.2 "Source Sans 3",serif;min-height:40px;border-bottom:1.5px solid var(--ink);padding:4px 2px;margin:8px 0 4px;overflow-wrap:anywhere}
+.esig .line:empty::before{content:"Your signature appears here";color:var(--mute);font-size:16px;font-style:normal;font-weight:400}
+.consent{display:flex;gap:12px;align-items:flex-start;font-weight:500;margin:14px 0 0;cursor:pointer}
+.consent input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--red)}
+.tally{display:flex;gap:28px;margin-bottom:16px}.tally b{font:800 clamp(34px,5vw,48px) Archivo;display:block;line-height:1}
+.meter{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 4px}.meter i{display:block;height:100%;background:var(--red);width:0}
+.signers{list-style:none;padding:0;margin:0;max-height:420px;overflow:auto;border-top:1px solid var(--line)}
+.signers li{display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.signers small{color:var(--mute);white-space:nowrap}
+@media(max-width:820px){.pl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="pledge"><div class="wrap">
+  <h2>Sign the pledge</h2>
+  <p class="lede">Add your name to show the trustees how many people stand behind Kents Hill. A dollar pledge is optional and is a promise of intent, not a charge. Nothing is collected here.</p>
+  <div class="pl">
+    <form id="pledgeForm" novalidate>
+      <div class="pledgeText" id="pledgeText">I pledge my support to keep Kents Hill School open. I ask the Board of Trustees to pause the closure, share the full financial picture with the community, and work with alumni, parents, students and staff on a plan to save the school.</div>
+      <div class="row">
+        <div class="f"><label for="pName">Full name *</label><input id="pName" required autocomplete="name"></div>
+        <div class="f"><label for="pRel">I am a…</label><select id="pRel"><option>Alum</option><option>Parent</option><option>Current student</option><option>Faculty or staff</option><option>Former faculty or staff</option><option>Friend of KHS</option><option>Neighbor</option></select></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="pYear">Class year (if any)</label><input id="pYear" inputmode="numeric" placeholder="e.g. 1998"></div>
+        <div class="f"><label for="pTown">Town and state</label><input id="pTown" autocomplete="address-level2"></div>
+      </div>
+      <div class="f"><label for="pAmt">Pledge amount, USD (optional)</label><input id="pAmt" inputmode="decimal" placeholder="0"></div>
+      <div class="f esig">
+        <label for="pSig">Electronic signature: type your full name *</label>
+        <input id="pSig" autocomplete="name">
+        <div class="line" id="sigLine" aria-hidden="true"></div>
+        <div class="note" id="sigDate"></div>
+        <label class="consent"><input type="checkbox" id="pConsent"> <span>I agree that typing my name above is my electronic signature on this pledge.</span></label>
+      </div>
+      <button class="btn" id="pSubmit">Sign the pledge</button>
+      <div class="msg" id="pMsg" role="status"></div>
+    </form>
+    <div>
+      <div class="tally"><div><b id="pCount">0</b>signatures</div><div><b id="pTotal">$0</b>pledged</div></div>
+      <div id="goalWrap" hidden><div class="meter"><i id="goalBar"></i></div><div class="note" id="goalNote"></div></div>
+      <h3 style="margin-top:22px">Who has signed</h3>
+      <ul class="signers" id="signers"><li class="note">Loading signatures…</li></ul>
+      <p class="note" id="recentNote" hidden>Showing the 20 most recent signers.</p>
+      <p class="note">Names, relationship, class year and town are shown publicly. Individual dollar amounts are private to the organizing committee.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+#help{background:var(--blue2)}
+.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:6px 0 16px}
+.areas label{display:flex;align-items:center;gap:10px;font-weight:500;background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer;margin:0}
+.areas input{width:20px;height:20px;min-height:0;accent-color:var(--red);flex:none}
+.areas label:has(input:checked){border-color:var(--red)}
+.hf{max-width:820px}
+</style>
+<section class="band" id="help"><div class="wrap">
+  <h2>How can you help?</h2>
+  <p class="lede">Saving a school takes lawyers, accountants, fundraisers, communicators, educators and plenty of people with a free Saturday. Tell us what you can bring. Your contact details are visible only to the organizing committee.</p>
+  <form id="helpForm" class="hf" novalidate>
+    <div class="row">
+      <div class="f"><label for="hName">Full name *</label><input id="hName" autocomplete="name"></div>
+      <div class="f"><label for="hEmail">Email *</label><input id="hEmail" type="email" autocomplete="email"></div>
+    </div>
+    <div class="row">
+      <div class="f"><label for="hPhone">Phone</label><input id="hPhone" type="tel" autocomplete="tel"></div>
+      <div class="f"><label for="hRel">Connection to KHS</label><select id="hRel"><option>Alum</option><option>Parent</option><option>Current student</option><option>Faculty or staff</option><option>Former faculty or staff</option><option>Friend of KHS</option><option>Neighbor</option></select></div>
+    </div>
+    <div class="row">
+      <div class="f"><label for="hYear">Class year (if any)</label><input id="hYear" inputmode="numeric"></div>
+      <div class="f"><label for="hJob">Profession or employer</label><input id="hJob" autocomplete="organization-title"></div>
+    </div>
+    <label>Areas where you can contribute</label>
+    <div class="areas" id="areas"></div>
+    <div class="row">
+      <div class="f"><label for="hGift">Possible financial gift</label><select id="hGift"><option value="">Prefer not to say yet</option><option>Under $500</option><option>$500 – $2,500</option><option>$2,500 – $10,000</option><option>$10,000 – $50,000</option><option>$50,000 – $250,000</option><option>$250,000+</option></select></div>
+      <div class="f"><label for="hHours">Time available</label><select id="hHours"><option value="">Not sure yet</option><option>A few hours total</option><option>1–3 hours a week</option><option>4–10 hours a week</option><option>10+ hours a week</option></select></div>
+    </div>
+    <div class="f"><label for="hNote">Anything else we should know?</label><textarea id="hNote" rows="4" placeholder="Connections to donors, foundations, press, or ideas for the campaign"></textarea></div>
+    <button class="btn" id="hSubmit">Count me in</button>
+    <div class="msg" id="hMsg" role="status"></div>
+  </form>
+</div></section>
+
+<style>
+.car{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:thin}
+.slide{flex:0 0 min(100%,760px);scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.slide.np{grid-template-columns:minmax(0,1fr)}
+.slide img{width:100%;height:100%;max-height:420px;object-fit:cover;display:block;background:var(--blue2)}
+.slide .tx{padding:20px 22px}.slide .by{color:var(--mute);font-size:15px;margin-bottom:10px}
+.slide p{white-space:pre-wrap;margin:0;max-height:300px;overflow:auto}
+.carnav{display:flex;gap:8px;align-items:center;margin:14px 0 30px}
+.empty{padding:28px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mute);text-align:center}
+.sf{max-width:820px;border-top:1px solid var(--line);padding-top:24px}
+.prev{max-width:220px;border-radius:8px;margin-top:8px;display:block}
+.del{background:none;border:0;color:var(--red);font-weight:700;cursor:pointer;padding:8px 0;min-height:36px}
+@media(max-width:640px){.slide{grid-template-columns:minmax(0,1fr)}.slide img{max-height:260px}}
+</style>
+<section class="band" id="stories"><div class="wrap">
+  <h2>Stories &amp; photos from the Hill</h2>
+  <p class="lede">Share a photo and a memory. These stories remind the trustees and the public what Kents Hill means.</p>
+  <div class="car" id="car" tabindex="0" aria-label="Story slideshow"></div>
+  <div class="carnav"><button class="btn alt" id="prevS" aria-label="Previous story">‹ Prev</button><button class="btn alt" id="nextS" aria-label="Next story">Next ›</button><button class="btn alt" id="moreS" hidden>Load more stories</button><span class="note" id="sCount"></span></div>
+  <form id="storyForm" class="sf" novalidate>
+    <h3>Add your story</h3>
+    <div class="row">
+      <div class="f"><label for="sName">Your name *</label><input id="sName" autocomplete="name"></div>
+      <div class="f"><label for="sYear">Class year or role</label><input id="sYear" placeholder="e.g. Class of 1987, parent of ’22"></div>
+    </div>
+    <div class="f"><label for="sTitle">Title</label><input id="sTitle" placeholder="e.g. Winter carnival, 1986"></div>
+    <div class="f"><label for="sBody">Your story *</label><textarea id="sBody" rows="5"></textarea></div>
+    <div class="f"><label for="sPhoto">Photo (optional, JPEG or PNG)</label><input id="sPhoto" type="file" accept="image/*"><img class="prev" id="sPrev" alt="" hidden></div>
+    <p class="note">Every story is reviewed by an organizer before it appears. By submitting, you confirm you have the right to share this photo and that it may be shown publicly on this site. You can have one story waiting for review at a time; submitting again replaces it.</p>
+    <button class="btn" id="sSubmit">Submit for review</button>
+    <div class="msg" id="sMsg" role="status"></div>
+  </form>
+</div></section>
+
+<style>
+#letter{background:var(--blue);color:#fff}
+#letter .lede{color:#c9d7e6}
+.paper{background:#fdfcf9;color:#1a1a1a;max-width:780px;padding:clamp(24px,5vw,56px);border-radius:6px;box-shadow:0 18px 40px #0005;font-size:17px}
+.paper p{margin:0 0 1em;white-space:pre-wrap}
+.paper h3{font-size:22px;margin:0 0 .8em}.paper .asks{margin:0 0 1em;padding-left:1.4em}.paper .asks li{margin:0 0 .6em}
+.paper .draftnote{display:inline-block;background:#fff4d6;color:#5a4300;font-size:14px;padding:4px 10px;border-radius:4px}
+.paper .empty{color:#666;border-color:#ccc}
+#letter .btn.alt{color:#fff;border-color:#ffffff66}
+</style>
+<section class="band" id="letter"><div class="wrap">
+  <h2>Our letter of intent</h2>
+  <p class="lede">The formal statement of what this committee intends to do and what we are asking of the Board of Trustees.</p>
+  <article class="paper" id="letterBody">
+    <p class="draftnote">Draft letter, dated December 7, 2026. Final wording may change.</p>
+    <h3>An Open Letter to the Kents Hill School Board of Trustees and School Leadership</h3>
+    <p>To Board President Patricia R. Hatler, the Board of Trustees, and Head of School Molly MacKean:</p>
+    <p>We write as alumni, parents, students, former faculty and friends of Kents Hill School. When news of the closure reached us on December 3, it felt to each of us like a death in our family. The depth of that shock is a testament to Kents Hill’s legacy, and it is why we are stepping forward to help.</p>
+    <p>We know this was not an easy decision. No one becomes a trustee of a 200-year-old school hoping to be the board that closes it. It runs counter to one’s fiduciary and moral duties. We take you at your word that you share our sadness, and we do not doubt that you reached this conclusion only after a great deal of painful work.</p>
+    <p>We also understand the bind you were in. A school that tells the world its survival is in question risks losing the very families whose enrollment keeps it alive. There was no easy moment to sound that alarm. We do not write to relitigate the past.</p>
+    <p>We write because of what comes next. The school will not close until June 30, 2027. That leaves time, if we use it well, to find out together whether a sustainable future exists for Kents Hill, even if it looks different from the school we know today. Your announcement said that even at full enrollment the school is too small to sustain itself. If that is the problem, it is one this community wants to help solve, not merely mourn.</p>
+    <p>Kents Hill's amazing community has already answered. In the first 48 hours after the board announced the closure, small donors expressed support for the school totaling nearly half a million dollars. In addition, multiple individuals have come forward to express interest in making seven-figure gifts to save Kents Hill. Among us are people with deep experience in education, finance, fundraising, enrollment, operations and other sectors, and we are ready to put that experience to work for the school.</p>
+    <p>What we ask is modest and reasonable:</p>
+    <ol class="asks">
+      <li><b>Meet with us.</b> Virtually sit down with our representatives who are alumni, parents and students by December 18 for an open and honest discussion.</li>
+      <li><b>Share the record.</b> Let us see the analysis from the experts your announcement describes, so that any plan we bring rests on the school's real numbers rather than on guesswork.</li>
+      <li><b>Give the work time.</b> Take no irreversible steps through February 2, 2027, while we review the options together. We are not asking you to interrupt the school's daily life, only to avoid closing doors that cannot be reopened.</li>
+      <li><b>Keep a place for today's students and staff.</b> Commit now that if a way forward is found, current students, faculty and staff will be welcome to remain part of the Kents Hill community the following academic year.</li>
+    </ol>
+    <p>We make that last request with care. We do not want our efforts to give false hope to anyone at Kents Hill today. Every student, teacher and staff member should do what is best for themselves and their families, including looking at other schools and other employment. We ask only that, if this work succeeds, they know a place is waiting for them because they too are a part of Kents Hill’s legacy.</p>
+    <p>We are not asking you to promise an outcome, and we are not asking you to carry this alone. We are asking you to work with us to test, honestly and on the record, whether another path exists. If together we find none, we will have reached that answer side by side, with the facts in front of us. That matters to the students in your care today, and to everyone who carries Kents Hill with them.</p>
+    <p>Every Kents Hill student learns the Kents Hill 10, ten values to live by: altruism, compassion, courage, friendship, honesty, perseverance, responsibility, scholarship, sportsmanship and tolerance. Those values are why so many of us have come forward this week, and they are the spirit in which we hope to work with you now. Courage and perseverance are on that list for moments exactly like this one.</p>
+    <p>We are a tapestry of Maine, America and the world, united by the common thread of Kents Hill and by one goal: to give it every real chance at its next century. We hope you will join us at the table. We will be there.</p>
+    <p>Respectfully,<br>Alumni, parents, students, former faculty and friends of Kents Hill School</p>
+  </article>
+
+  <div class="carnav"><button class="btn alt" id="copyLetter">Copy letter text</button><a class="btn" href="#pledge">Co-sign with the pledge</a></div>
+</div></section>
+
+<style>
+.share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.sbtns{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 18px}
+.mail{background:var(--blue2);border-radius:10px;padding:18px 20px;white-space:pre-wrap;font-size:16px}
+@media(max-width:820px){.share{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="share"><div class="wrap">
+  <h2>Spread the word</h2>
+  <div class="share">
+    <div>
+      <p class="lede">Most alumni still have not heard. Send this to your classmates, team, dorm and old advisor, and post it everywhere you are.</p>
+      <div class="sbtns" id="sbtns"></div>
+      <p class="note" id="shareNote"></p>
+      <h3 style="margin-top:20px">Contact the committee</h3>
+      <p id="contact" class="note">Organizer contact details will be posted soon.</p>
+    </div>
+    <div>
+      <h3>Ready-to-send email</h3>
+      <div class="mail" id="mailText"></div>
+      <div class="carnav"><button class="btn" id="copyMail">Copy email</button><button class="btn alt" id="copyPost">Copy short social post</button></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+#organizers{border-top:6px solid var(--red)}
+.queue{display:grid;gap:14px;margin:0 0 36px}
+.qi{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;background:var(--card);border:1.5px solid var(--line);border-left:5px solid #d9a400;border-radius:10px;padding:14px}
+.qi.np{grid-template-columns:minmax(0,1fr)}
+.qi img{width:160px;height:160px;object-fit:cover;border-radius:6px;background:var(--blue2)}
+.qi p{white-space:pre-wrap;margin:6px 0 10px;max-height:220px;overflow:auto}
+.qi .acts{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:560px){.qi{grid-template-columns:minmax(0,1fr)}.qi img{width:100%;height:220px}}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th,.tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.og{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:820px){.og{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="organizers" hidden><div class="wrap">
+  <h2>Organizer tools</h2>
+  <p class="lede">Only signed-in organizers see this section. Volunteer details and individual pledge amounts are private to organizers.</p>
+  <h3>Stories waiting for review <span class="note" id="qCount"></span></h3>
+  <p class="note" style="margin-top:0">Nothing below is public until you approve it. Rejecting deletes the submission permanently.</p>
+  <div class="queue" id="queue"><div class="empty">No stories waiting for review.</div></div>
+  <div class="og">
+    <form id="setForm" novalidate>
+      <h3>Site settings</h3>
+      <div class="f"><label for="cEmail">Committee email</label><input id="cEmail" type="email"></div>
+      <div class="f"><label for="cUrl">Public link to this site (leave blank to use this site’s address)</label><input id="cUrl" type="url" placeholder="https://"></div>
+      <div class="f"><label for="cGoal">Fundraising goal, USD (optional)</label><input id="cGoal" inputmode="decimal"></div>
+      <div class="f"><label for="cLetter">Letter of intent (blank line between paragraphs)</label><textarea id="cLetter" rows="12"></textarea></div>
+      <button class="btn" id="cSave">Save settings</button><div class="msg" id="cMsg" role="status"></div>
+    </form>
+    <div>
+      <h3>Volunteers &amp; contributors <span class="note" id="vCount"></span></h3>
+      <div class="carnav" style="margin:6px 0 12px"><button class="btn alt" id="csvV">Copy volunteers as CSV</button><button class="btn alt" id="csvP">Copy pledges as CSV</button><button class="btn alt" id="signOut">Sign out</button></div>
+      <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Contact</th><th>Areas</th><th>Gift / time</th></tr></thead><tbody id="vRows"><tr><td colspan="4" class="note">No sign-ups yet.</td></tr></tbody></table></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+footer{background:#0b1d31;color:#b9c8d8;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+</style>
+<footer class="band" style="padding-block:28px"><div class="wrap">
+  <span>Save Kents Hill: an independent effort by alumni, parents, students and friends. Not affiliated with or endorsed by Kents Hill School.</span>
+  <span><a href="#pledge" style="color:#fff">Sign the pledge ↑</a> · <button id="orgBtn" style="background:none;border:0;color:#b9c8d8;text-decoration:underline;cursor:pointer;font:inherit;padding:8px 0">Organizer sign in</button> <span id="orgMsg"></span></span>
+</div></footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
