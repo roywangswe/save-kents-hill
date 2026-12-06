@@ -142,12 +142,23 @@ async function shrink(f) {
   for (let i = 0; i < 8; i++) { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length < 160000) break; max *= .85; q = Math.max(.5, q - .05); }
   return out;
 }
-function showPreviews() { $('sPrev').innerHTML = photoData.map((src, i) => `<img src="${src}" alt="Photo ${i + 1} preview">`).join(''); $('sPrev').hidden = !photoData.length; }
+// Photos are added to the ones already chosen (never replaced); each preview has an ✕ to remove it.
+function showPreviews() {
+  $('sPrev').innerHTML = photoData.map((src, i) => `<div class="tile"><img src="${src}" alt="Photo ${i + 1} of ${photoData.length}"><button type="button" class="x" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button></div>`).join('');
+  const left = MAX_PHOTOS - photoData.length;
+  $('sAdd').style.display = left <= 0 ? 'none' : '';
+  $('sAdd').textContent = !photoData.length ? '+ Add photos' : '+ Add another photo (' + left + ' more allowed)';
+  $('sPhNote').textContent = left <= 0 ? 'That’s the maximum of ' + MAX_PHOTOS + ' photos. Remove one to add a different photo, or add an album link below.' : 'JPEG or PNG. Photos are resized for the web.';
+}
+$('sAdd').onclick = () => $('sPhoto').click();
+$('sPrev').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; photoData.splice(+b.dataset.rm, 1); showPreviews(); $('sAdd').focus(); });
 $('sPhoto').onchange = async () => {
-  const files = [...$('sPhoto').files]; photoData = []; showPreviews(); if (!files.length) return;
-  const use = files.slice(0, MAX_PHOTOS);
-  try { for (const f of use) photoData.push(await shrink(f)); showPreviews(); say($('sMsg'), files.length > MAX_PHOTOS ? 'Only the first ' + MAX_PHOTOS + ' photos will be included.' : ''); }
-  catch { photoData = []; showPreviews(); say($('sMsg'), 'One of those images could not be read. Try JPEG or PNG files.', true); }
+  const files = [...$('sPhoto').files]; $('sPhoto').value = ''; if (!files.length) return;
+  const room = MAX_PHOTOS - photoData.length, use = files.slice(0, Math.max(0, room));
+  $('sAdd').disabled = true;
+  try { for (const f of use) photoData.push(await shrink(f)); say($('sMsg'), files.length > room ? 'Only ' + MAX_PHOTOS + ' photos fit in one story, so ' + (files.length - room) + (files.length - room === 1 ? ' wasn’t' : ' weren’t') + ' added. You can add the rest as another story or in an album link.' : ''); }
+  catch { say($('sMsg'), 'One of those images could not be read. Try JPEG or PNG files.', true); }
+  finally { $('sAdd').disabled = false; showPreviews(); }
 };
 // Each person can have up to MAX_WAITING stories in the review queue: submissions/<uid>_1 … <uid>_5.
 async function myWaiting() { return (await getDocs(query(collection(db, 'submissions'), where('by', '==', user.uid)))).docs.map(d => d.id); }
