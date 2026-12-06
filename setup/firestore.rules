@@ -24,6 +24,19 @@ service cloud.firestore {
     match /site/{docId} {
       allow read: if true;
       allow write: if isAdmin() && (docId == 'settings' || docId == 'stats');
+      // Anyone signing the pledge may move the public total, but only by exactly the change
+      // in their own private amount, saved in the same transaction (see pledgeOk below).
+      allow create: if docId == 'stats' && totalOk(0);
+      allow update: if docId == 'stats' && totalOk(resource.data.pledgeTotal);
+    }
+    function amtPath() { return /databases/$(database)/documents/pledgeAmounts/$(request.auth.uid); }
+    function totalOk(base) {
+      return signedIn()
+        && request.resource.data.keys().hasOnly(['pledgeTotal', 'updatedAt'])
+        && request.resource.data.updatedAt is number
+        && existsAfter(amtPath())
+        && ((!exists(amtPath()) && request.resource.data.pledgeTotal == base + getAfter(amtPath()).data.amount)
+          || (exists(amtPath()) && request.resource.data.pledgeTotal == base + getAfter(amtPath()).data.amount - get(amtPath()).data.amount));
     }
 
     // Public pledge signatures: one per visitor, written only by that visitor.
@@ -49,7 +62,7 @@ service cloud.firestore {
       allow read: if isMe(uid) || isAdmin();
       allow create, update: if isMe(uid)
         && request.resource.data.keys().hasOnly(['amount', 'at'])
-        && request.resource.data.amount is number
+        && request.resource.data.amount is int
         && request.resource.data.amount >= 0 && request.resource.data.amount <= 100000000
         && request.resource.data.at is number;
       allow delete: if isAdmin();

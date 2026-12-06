@@ -3,7 +3,7 @@
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch, runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -152,12 +152,22 @@ $('pledgeForm').onsubmit = async e => {
   if (norm(sig) !== norm(name)) return say(m, 'Your signature should match the full name you entered above.', true);
   if (!$('pConsent').checked) return say(m, 'Please tick the box to confirm your electronic signature.', true);
   if (blocked(name + ' ' + $('pTown').value)) return say(m, 'Please enter your real name and town.', true);
-  const amt = Math.min(100000000, Math.max(0, parseFloat($('pAmt').value.replace(/[^0-9.]/g, '')) || 0));
+  const amt = Math.min(100000000, Math.max(0, Math.round(parseFloat($('pAmt').value.replace(/[^0-9.]/g, '')) || 0)));
   const now = Date.now();
   const pledge = { name: name.slice(0, 100), rel: $('pRel').value, year: $('pYear').value.replace(/\D/g, '').slice(0, 4), town: $('pTown').value.trim().slice(0, 80), at: now,
     esig: { signature: sig.slice(0, 100), consent: true, consentText: PLEDGE_CONSENT, pledgeText: $('pledgeText').textContent.trim().slice(0, 2000), signedAt: new Date(now).toISOString() } };
   const wasNew = !(await getDoc(doc(db, 'pledges', user.uid)).catch(() => null))?.exists();
-  const ok = await save($('pSubmit'), m, async () => { const b = writeBatch(db); b.set(doc(db, 'pledges', user.uid), pledge); b.set(doc(db, 'pledgeAmounts', user.uid), { amount: amt, at: now }); await b.commit(); }, 'Thank you, ' + name + '. Your signature is on the pledge. Signing again from this device updates your entry.');
+  // One transaction saves the signature, the private amount and the public running total together.
+  // The database rules only accept a total that changes by exactly this person's own change in amount.
+  const ok = await save($('pSubmit'), m, () => runTransaction(db, async tx => {
+    const amtRef = doc(db, 'pledgeAmounts', user.uid), statsRef = doc(db, 'site', 'stats');
+    const [a, st] = [await tx.get(amtRef), await tx.get(statsRef)];
+    const old = a.exists() ? (a.data().amount || 0) : 0;
+    const base = st.exists() ? (st.data().pledgeTotal || 0) : 0;
+    tx.set(doc(db, 'pledges', user.uid), pledge);
+    tx.set(amtRef, { amount: amt, at: now });
+    tx.set(statsRef, { pledgeTotal: base + amt - old, updatedAt: now });
+  }), 'Thank you, ' + name + '. Your signature is on the pledge' + (amt ? ' with a pledge of ' + money(amt) : '') + '. Signing again from this device updates your entry.');
   if (ok && wasNew) refreshCount();
 };
 $('helpForm').onsubmit = async e => {
@@ -255,7 +265,7 @@ async function prefill() {
   if (!user) return;
   try {
     const [p, a] = await Promise.all([getDoc(doc(db, 'pledges', user.uid)), getDoc(doc(db, 'pledgeAmounts', user.uid))]);
-    if (p.exists()) { const d = p.data(); $('pName').value = d.name || ''; $('pRel').value = d.rel || 'Alum'; $('pYear').value = d.year || ''; $('pTown').value = d.town || ''; $('pSig').value = d.esig?.signature || ''; $('pSig').dispatchEvent(new Event('input')); if (a.exists()) $('pAmt').value = a.data().amount || ''; say($('pMsg'), 'You’ve already signed. Thank you! Submitting again updates your entry.'); }
+    if (p.exists()) { const d = p.data(); $('pName').value = d.name || ''; $('pRel').value = d.rel || 'Alum'; $('pYear').value = d.year || ''; $('pTown').value = d.town || ''; $('pSig').value = d.esig?.signature || ''; $('pSig').dispatchEvent(new Event('input')); $('pConsent').checked = d.esig?.consent === true; if (a.exists()) $('pAmt').value = a.data().amount || ''; say($('pMsg'), 'You’ve already signed. Thank you! Submitting again updates your entry.'); }
     const s = await getDoc(doc(db, 'submissions', user.uid));
     if (s.exists() && !isAdmin) say($('sMsg'), 'Your story is waiting for an organizer’s review. Submitting again will replace it.');
   } catch (e) { console.warn(e); }
