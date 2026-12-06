@@ -1,11 +1,11 @@
-// STEP 2 of the setup guide: paste your Firebase web app settings here.
-// In the Firebase console: Project settings (gear icon) → General → Your apps → Web app → "SDK setup and configuration" → Config.
-// These values are meant to be public. Your data is protected by the security rules (firestore.rules), not by hiding these.
+// Firebase web app settings for the save-kents-hill project.
+// These values are meant to be public. The data is protected by the security rules
+// (setup/firestore.rules, published in the Firebase console), not by hiding these.
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY_HERE",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyCHktRAQETn5-3y0ThJLC57WvxXHX9g4j0",
+  authDomain: "save-kents-hill.firebaseapp.com",
+  projectId: "save-kents-hill",
+  storageBucket: "save-kents-hill.firebasestorage.app",
+  messagingSenderId: "403874640959",
+  appId: "1:403874640959:web:8e3cd3e24ff7b7ead5348a"
 };
