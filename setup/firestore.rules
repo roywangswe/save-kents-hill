@@ -25,7 +25,7 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin() && (docId == 'settings' || docId == 'stats');
       // Anyone signing the pledge may move the public total, but only by exactly the change
-      // in their own private amount, saved in the same transaction (see pledgeOk below).
+      // in their own private amount, saved in the same transaction (see totalOk below).
       allow create: if docId == 'stats' && totalOk(0);
       allow update: if docId == 'stats' && totalOk(resource.data.pledgeTotal);
     }
