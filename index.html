@@ -345,13 +345,24 @@ nav.top a:hover{background:var(--blue2)}
 #who .members{list-style:none;padding:0;margin:18px 0 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 #who .members li{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px}
 #who .members b{display:block}#who .members span{color:var(--mute);font-size:15px}
+#who .contacts{list-style:none;padding:0;margin:0 0 18px;max-width:720px;border-top:1px solid var(--line)}
+#who .contacts li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;padding:12px 2px;border-bottom:1px solid var(--line)}
+@media(max-width:600px){#who .contacts li{flex-direction:column}}
+#who .contacts span{color:var(--mute)}#who .contacts a{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 #who .reach{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
 </style>
 <section class="band" id="who"><div class="wrap">
   <h2>Who we are</h2>
   <p class="lede">Save Kents Hill is organized by a volunteer committee of alumni, parents, students and former faculty. We are independent of the school, and we are glad to answer questions.</p>
   <ul class="members" id="members" hidden></ul>
-  <p id="contact">Organizer contact details will be posted soon.</p>
+  <h3 style="margin:8px 0 10px">Contact the committee</h3>
+  <ul class="contacts">
+    <li><span>General questions and ideas</span><a id="contact" href="mailto:info@savekentshill.org">info@savekentshill.org</a></li>
+    <li><span>Press and media</span><a href="mailto:media@savekentshill.org">media@savekentshill.org</a></li>
+    <li><span>Legal</span><a href="mailto:legal@savekentshill.org">legal@savekentshill.org</a></li>
+    <li><span>Finance</span><a href="mailto:finance@savekentshill.org">finance@savekentshill.org</a></li>
+    <li><span>Fundraising and donor introductions</span><a href="mailto:fundraising@savekentshill.org">fundraising@savekentshill.org</a></li>
+  </ul>
   <div class="reach"><a class="btn alt" id="fbLink" href="#" target="_blank" rel="noopener" hidden>Join the Save Kents Hill Facebook group ↗</a></div>
 </div></section>
 

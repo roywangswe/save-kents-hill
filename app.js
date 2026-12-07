@@ -159,7 +159,7 @@ function renderShare() {
   $('emailCopy').onclick = ev => { copy(mailText(), ev.currentTarget); setTimeout(() => setOpen(false), 900); };
   const ce = settings.email && /^[^\s<>@]+@[^\s<>@]+$/.test(settings.email) ? settings.email : '';
   const to = ce || 'info@savekentshill.org';
-  $('contact').innerHTML = `Questions, ideas or press inquiries: email the committee at <a href="mailto:${esc(to)}">${esc(to)}</a>.`;
+  $('contact').href = 'mailto:' + to; $('contact').textContent = to;
 }
 function renderOrg() {
   const amt = new Map(amounts.map(a => [a.id, a.amount]));
