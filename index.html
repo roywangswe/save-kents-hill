@@ -304,32 +304,34 @@ nav.top a:hover{background:var(--blue2)}
 #lb .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:26px;line-height:44px;padding:0;cursor:pointer}
 .slide .pics>img{cursor:zoom-in}
 .tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th,.tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-.og{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
-@media(max-width:820px){.og{grid-template-columns:minmax(0,1fr)}}
+.orgbar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px}
+.setpanel{max-width:760px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:20px 22px;margin:0 0 36px}
+.setpanel h3{margin-top:0}
+
 </style>
 <section class="band" id="organizers" hidden><div class="wrap">
   <h2>Organizer tools</h2>
   <p class="lede">Only signed-in organizers see this section. Volunteer details and individual pledge amounts are private to organizers.</p>
-  <h3>Stories waiting for review <span class="note" id="qCount"></span></h3>
-  <p class="note" style="margin-top:0">Nothing below is public until you approve it. Rejecting deletes the submission permanently.</p>
-  <div class="queue" id="queue"><div class="empty">No stories waiting for review.</div></div>
-  <div class="og">
+  <div class="orgbar"><button type="button" class="btn alt" id="setToggle" aria-expanded="false" aria-controls="setPanel">⚙ Site settings</button><button type="button" class="btn alt" id="signOut">Sign out</button></div>
+  <div class="setpanel" id="setPanel" hidden>
+    <h3>Site settings</h3>
     <form id="setForm" novalidate>
-      <h3>Site settings</h3>
       <div class="f"><label for="cEmail">Committee email</label><input id="cEmail" type="email"></div>
       <div class="f"><label for="cUrl">Public link to this site (leave blank to use this site’s address)</label><input id="cUrl" type="url" placeholder="https://"></div>
       <div class="f"><label for="cGoal">Fundraising goal, USD (optional)</label><input id="cGoal" inputmode="decimal"></div>
       <div class="f"><label for="cLetter">Letter of intent (blank line between paragraphs)</label><textarea id="cLetter" rows="12"></textarea></div>
       <button class="btn" id="cSave">Save settings</button><div class="msg" id="cMsg" role="status"></div>
     </form>
-    <div>
-      <h3>Volunteers &amp; contributors <span class="note" id="vCount"></span></h3>
-      <div class="carnav" style="margin:6px 0 12px"><button class="btn alt" id="csvV">Copy volunteers as CSV</button><button class="btn alt" id="csvP">Copy pledges as CSV</button><button class="btn alt" id="signOut">Sign out</button></div>
-      <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Contact</th><th>Areas</th><th>Gift / time</th><th>Remove</th></tr></thead><tbody id="vRows"><tr><td colspan="5" class="note">No sign-ups yet.</td></tr></tbody></table></div>
-      <h3 style="margin-top:28px">Pledges <span class="note" id="plCount"></span></h3>
-      <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Details</th><th>Amount</th><th>Signed</th><th>Remove</th></tr></thead><tbody id="plRows"><tr><td colspan="5" class="note">No pledges yet.</td></tr></tbody></table></div>
-    </div>
   </div>
+  <h3>Stories waiting for review <span class="note" id="qCount"></span></h3>
+  <p class="note" style="margin-top:0">Nothing below is public until you approve it. Rejecting deletes the submission permanently.</p>
+  <div class="queue" id="queue"><div class="empty">No stories waiting for review.</div></div>
+  <h3>Volunteers &amp; contributors <span class="note" id="vCount"></span></h3>
+  <div class="carnav" style="margin:6px 0 12px"><button class="btn alt" id="csvV">Copy volunteers as CSV</button></div>
+      <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Contact</th><th>Areas</th><th>Gift / time</th><th>Remove</th></tr></thead><tbody id="vRows"><tr><td colspan="5" class="note">No sign-ups yet.</td></tr></tbody></table></div>
+  <h3 style="margin-top:36px">Pledges <span class="note" id="plCount"></span></h3>
+  <div class="carnav" style="margin:6px 0 12px"><button class="btn alt" id="csvP">Copy pledges as CSV</button></div>
+      <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Details</th><th>Amount</th><th>Signed</th><th>Remove</th></tr></thead><tbody id="plRows"><tr><td colspan="5" class="note">No pledges yet.</td></tr></tbody></table></div>
 </div></section>
 
 <style>

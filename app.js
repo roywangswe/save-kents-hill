@@ -278,6 +278,7 @@ $('orgBtn').onclick = async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $('orgMsg').textContent = e?.code === 'auth/popup-blocked' ? 'Allow pop-ups for this site, then try again.' : e?.code === 'auth/unauthorized-domain' ? 'Add this domain under Firebase Authentication → Settings → Authorized domains.' : ''; }
 };
 $('signOut').onclick = () => signOut(auth);
+$('setToggle').onclick = () => { const open = $('setPanel').hidden; $('setPanel').hidden = !open; $('setToggle').setAttribute('aria-expanded', String(open)); $('setToggle').textContent = open ? '⚙ Hide site settings' : '⚙ Site settings'; if (open) $('cEmail').focus(); };
 
 /* ---------- start ---------- */
 renderPledges(); renderLetter(); renderShare();
