@@ -13,7 +13,8 @@ const say = (el, t, err) => { el.textContent = t; el.className = 'msg' + (err ? 
 const okImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s);
 async function copy(text, btn) { const o = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy blocked: select and copy manually'; } setTimeout(() => btn.textContent = o, 1800); }
 
-const AREAS = ['Legal', 'Finance & accounting', 'Fundraising & development', 'Major gift prospects', 'Real estate & facilities', 'Education & admissions', 'Nonprofit governance', 'Marketing & PR', 'Press & media contacts', 'Social media', 'Events', 'Tech & web', 'Grant writing', 'Business & strategy', 'Other'];
+// Alphabetical so people can scan for their field; Other always last.
+const AREAS = ['Business & strategy', 'Education & admissions', 'Events', 'Finance & accounting', 'Fundraising & development', 'Grant writing', 'Legal', 'Major gift prospects', 'Marketing & PR', 'Nonprofit governance', 'Press & media contacts', 'Real estate & facilities', 'Social media', 'Tech & web', 'Other'];
 $('areas').innerHTML = AREAS.map((a, i) => `<label><input type="checkbox" value="${esc(a)}" id="ar${i}">${esc(a)}</label>`).join('');
 // Ticking "Other" opens a short box to say what.
 const otherBox = $('areas').querySelector('input[value="Other"]');
