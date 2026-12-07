@@ -270,8 +270,14 @@ nav.top a:hover{background:var(--blue2)}
 .albumbtn:hover,.albumbtn:focus-visible{border-color:var(--accent);color:var(--accent)}
 .orgonly{margin-top:18px;padding-top:12px;border-top:1px dashed var(--line);display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
 .thumbs{display:flex;gap:6px;padding:6px;background:var(--blue2);position:relative}.thumb{flex:0 0 64px;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;background:none;min-height:44px}.thumb.on{border-color:var(--accent)}.thumb img{width:100%;aspect-ratio:1;height:auto;object-fit:cover;display:block}
+/* Long stories show the first part with a fade and a "Read the full story" button, instead of a scroll box. */
+.clamp{max-height:15em;overflow:hidden;position:relative}
+.clamp.long:not(.open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3.5em;background:linear-gradient(transparent,var(--card))}
+.clamp.open{max-height:none}
+.morebtn{background:none;border:0;padding:6px 0;margin-top:4px;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.count{display:block;margin-top:4px;color:var(--mute);font-size:14px;text-align:right}.count.over{color:var(--red);font-weight:700}
 .slide .tx{padding:20px 22px}.slide .by{color:var(--mute);font-size:15px;margin-bottom:10px}
-.slide p{white-space:pre-wrap;margin:0;max-height:300px;overflow:auto}
+.slide p{white-space:pre-wrap;margin:0}
 .carnav{display:flex;gap:8px;align-items:center;margin:14px 0 30px}
 .carnav .btn:disabled{opacity:.4;cursor:default}
 .carnav .btn.sm{min-height:44px;padding:8px 16px;font-size:15px}
@@ -298,7 +304,7 @@ nav.top a:hover{background:var(--blue2)}
       <div class="f"><label for="sYear">Class year or role</label><input id="sYear" placeholder="e.g. Class of 1987, parent of ’22"></div>
     </div>
     <div class="f"><label for="sTitle">Title</label><input id="sTitle" placeholder="e.g. My first winter carnival"></div>
-    <div class="f"><label for="sBody">Your story *</label><textarea id="sBody" rows="5"></textarea></div>
+    <div class="f"><label for="sBody">Your story *</label><textarea id="sBody" rows="7" aria-describedby="sBodyCount"></textarea><small class="count" id="sBodyCount" aria-live="polite"></small></div>
     <div class="f"><label for="sAdd">Photos (optional, up to 3)</label><div class="prev" id="sPrev"></div><button type="button" class="btn alt" id="sAdd">+ Add photos</button><input id="sPhoto" type="file" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true"><div class="note" id="sPhNote" style="margin-top:6px">JPEG or PNG. Photos are resized for the web.</div></div>
     <div class="f"><label for="sAlbum">Link to more photos (optional)</label><input id="sAlbum" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="photos.app.goo.gl/…"><div class="note" style="margin-top:4px">Have a whole album from a reunion or season? Paste a shared Google Photos, iCloud or Flickr link. Make sure anyone with the link can view it.</div></div>
     <p class="note">Every story is reviewed by an organizer before it appears. By submitting, you confirm you have the right to share these photos and that they may be shown publicly on this site. You can share several stories, each with up to 3 photos.</p>
@@ -378,7 +384,7 @@ nav.top a:hover{background:var(--blue2)}
 .queue{display:grid;gap:14px;margin:0 0 36px}
 .qi{background:var(--card);border:1.5px solid var(--line);border-left:5px solid #d9a400;border-radius:10px;padding:18px 20px}
 .qi h3{margin:0 0 4px}.qi .meta{color:var(--mute);font-size:15px}
-.qi p{white-space:pre-wrap;margin:10px 0;max-height:220px;overflow:auto}
+.qi p{white-space:pre-wrap;margin:10px 0}
 .qi .qalbum{margin:0 0 10px;font-size:15px;color:var(--mute)}.qi .qalbum a{color:var(--ink);font-weight:600}
 .qpics{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}
 .qpics button{padding:0;border:0;background:var(--blue2);border-radius:6px;overflow:hidden;cursor:zoom-in;width:180px;height:135px}

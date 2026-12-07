@@ -92,12 +92,33 @@ async function loadPhoto(fig) {
 }
 const photoCount = s => s.photoCount || (s.hasPhoto ? 1 : 0);
 const albumLink = s => /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? `<a class="albumbtn" href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">View the full album <span aria-hidden="true">↗</span></a>` : '';
+// Stories can be up to 10,000 characters (about 1,600 words). The count appears as people get close,
+// and nothing is ever cut off silently.
+const STORY_MAX = 10000;
+function storyCount() {
+  const n = $('sBody').value.trim().length, c = $('sBodyCount');
+  c.textContent = n > STORY_MAX * 0.8 ? `${n.toLocaleString()} of ${STORY_MAX.toLocaleString()} characters` + (n > STORY_MAX ? ', please shorten' : '') : '';
+  c.classList.toggle('over', n > STORY_MAX);
+}
+$('sBody').addEventListener('input', storyCount);
+// Adds "Read the full story" under any clamped text that is actually cut off.
+function fitClamps(root) {
+  root.querySelectorAll('p.clamp').forEach(p => {
+    if (p.dataset.fit || !p.clientHeight) return; p.dataset.fit = '1';
+    if (p.scrollHeight <= p.clientHeight + 4) return;
+    p.classList.add('long');
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'morebtn', textContent: 'Read the full story' });
+    b.setAttribute('aria-expanded', 'false');
+    b.onclick = () => { const open = p.classList.toggle('open'); b.textContent = open ? 'Show less' : 'Read the full story'; b.setAttribute('aria-expanded', String(open)); };
+    p.after(b);
+  });
+}
 function renderStories() {
-  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><div class="stage"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></div></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${albumLink(s)}${isAdmin ? `<div class="orgonly"><span>Organizer:</span><button type="button" class="del" data-del="${esc(s.id)}">Delete this story</button></div>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
+  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><div class="stage"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></div></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p class="clamp">${esc(s.body)}</p>${albumLink(s)}${isAdmin ? `<div class="orgonly"><span>Organizer:</span><button type="button" class="del" data-del="${esc(s.id)}">Delete this story</button></div>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
   $('car').querySelectorAll('[data-photo]').forEach(i => io.observe(i));
   $('moreS').style.display = lastStory ? '' : 'none';
   $('prevS').style.display = $('nextS').style.display = stories.length > 1 ? '' : 'none';
-  carPos();
+  carPos(); fitClamps($('car'));
 }
 // "Story 2 of 5" under the slideshow, and Prev/Next greyed out at the ends.
 function carPos() {
@@ -191,7 +212,8 @@ const subPhotos = s => (Array.isArray(s.photos) ? s.photos : s.photo ? [s.photo]
 function renderQueue() {
   const list = [...queue].sort((a, b) => (a.at || 0) - (b.at || 0));
   $('qCount').textContent = list.length ? '(' + list.length + ')' : ''; $('navQ').textContent = list.length ? ' (' + list.length + ' to review)' : '';
-  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi"><h3>${s.title ? esc(s.title) : '<span class="meta">No title</span>'}</h3><div class="meta">From ${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p>${esc(s.body)}</p>${s.album ? `<div class="qalbum">Album link: ${albumLink(s) ? `<a href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">${esc(s.album)} ↗</a> <span class="meta">(check it before approving)</span>` : esc(s.album) + ' <span class="meta">(not a valid link, so it won’t be shown)</span>'}</div>` : ''}${ph.length ? `<div class="qpics">${ph.map((src, i) => `<button type="button" data-zoom aria-label="Enlarge photo ${i + 1} of ${ph.length}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}<div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
+  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi"><h3>${s.title ? esc(s.title) : '<span class="meta">No title</span>'}</h3><div class="meta">From ${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p class="clamp">${esc(s.body)}</p>${s.album ? `<div class="qalbum">Album link: ${albumLink(s) ? `<a href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">${esc(s.album)} ↗</a> <span class="meta">(check it before approving)</span>` : esc(s.album) + ' <span class="meta">(not a valid link, so it won’t be shown)</span>'}</div>` : ''}${ph.length ? `<div class="qpics">${ph.map((src, i) => `<button type="button" data-zoom aria-label="Enlarge photo ${i + 1} of ${ph.length}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}<div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
+  requestAnimationFrame(() => fitClamps($('queue')));
 }
 
 /* ---------- static buttons ---------- */
@@ -347,8 +369,9 @@ $('helpForm').onsubmit = async e => {
 $('storyForm').onsubmit = async e => {
   e.preventDefault(); const m = $('sMsg'), name = $('sName').value.trim(), body = $('sBody').value.trim();
   if (!name || !body) return say(m, 'Please add your name and your story.', true);
+  if (body.length > STORY_MAX) return say(m, `Your story is ${(body.length - STORY_MAX).toLocaleString()} characters over the ${STORY_MAX.toLocaleString()}-character limit. Please shorten it a little and try again.`, true);
   if (!user) return say(m, 'Still connecting. Please try again in a moment.', true);
-  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photos: photoData.slice(0, MAX_PHOTOS), album: fixLink($('sAlbum').value), by: user.uid, at: Date.now() };
+  const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body, photos: photoData.slice(0, MAX_PHOTOS), album: fixLink($('sAlbum').value), by: user.uid, at: Date.now() };
   if (d.album === null) return say(m, 'That album link doesn’t look like a web address. Copy the share link from your photo app, or leave it blank.', true);
   { const bm = blockedMsg([['Your name', d.name], ['Class year or role', d.year], ['The title', d.title], ['Your story', d.body]]); if (bm) return say(m, bm, true); }
   let slot = 0;
@@ -451,7 +474,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
 function fillSettings() { if (document.activeElement?.closest('#setForm')) return; $('cEmail').value = settings.email || ''; $('cUrl').value = settings.url || ''; $('cGoal').value = settings.goal || ''; $('cLetter').value = settings.letter || ''; $('cFacebook').value = settings.facebook || ''; $('cCommittee').value = settings.committee || ''; }
 function setAdmin(on) {
   if (on === isAdmin) return; isAdmin = on;
-  $('organizers').hidden = !on; $('navOrg').hidden = !on; if (on) backupNote();
+  $('organizers').hidden = !on; $('navOrg').hidden = !on; if (on) { backupNote(); requestAnimationFrame(() => fitClamps($('queue'))); }
   while (adminUnsubs.length) adminUnsubs.pop()();
   renderStories();
   if (!on) return;
