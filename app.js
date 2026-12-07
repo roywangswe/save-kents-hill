@@ -209,10 +209,11 @@ $('lb').addEventListener('click', e => { if (e.target.closest('.x') || e.target 
 $('queue').addEventListener('click', e => { const z = e.target.closest('[data-zoom]'); if (z) zoom(z.querySelector('img').src); });
 $('car').addEventListener('click', e => { if (e.target.matches('.stage>img')) zoom(e.target.src); });
 const subPhotos = s => (Array.isArray(s.photos) ? s.photos : s.photo ? [s.photo] : []).filter(okImg);
+const edits = {};
 function renderQueue() {
   const list = [...queue].sort((a, b) => (a.at || 0) - (b.at || 0));
   $('qCount').textContent = list.length ? '(' + list.length + ')' : ''; $('navQ').textContent = list.length ? ' (' + list.length + ' to review)' : '';
-  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi"><h3>${s.title ? esc(s.title) : '<span class="meta">No title</span>'}</h3><div class="meta">From ${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p class="clamp">${esc(s.body)}</p>${s.album ? `<div class="qalbum">Album link: ${albumLink(s) ? `<a href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">${esc(s.album)} ↗</a> <span class="meta">(check it before approving)</span>` : esc(s.album) + ' <span class="meta">(not a valid link, so it won’t be shown)</span>'}</div>` : ''}${ph.length ? `<div class="qpics">${ph.map((src, i) => `<button type="button" data-zoom aria-label="Enlarge photo ${i + 1} of ${ph.length}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}<div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
+  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi"><h3>${s.title ? esc(s.title) : '<span class="meta">No title</span>'}</h3><div class="meta">From ${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div>${s.id in edits ? `<label class="meta" for="ed-${esc(s.id)}">Edited text (only the published copy changes; Approve publishes this version)</label><textarea class="qedit" id="ed-${esc(s.id)}" data-ed="${esc(s.id)}" rows="12">${esc(edits[s.id])}</textarea>` : `<p class="clamp">${esc(s.body)}</p>`}${s.album ? `<div class="qalbum">Album link: ${albumLink(s) ? `<a href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">${esc(s.album)} ↗</a> <span class="meta">(check it before approving)</span>` : esc(s.album) + ' <span class="meta">(not a valid link, so it won’t be shown)</span>'}</div>` : ''}${ph.length ? `<div class="qpics">${ph.map((src, i) => `<button type="button" data-zoom aria-label="Enlarge photo ${i + 1} of ${ph.length}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}<div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button><button class="btn alt" data-edit="${esc(s.id)}"${s.id in edits ? ' hidden' : ''}>Edit text before approving</button></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
   requestAnimationFrame(() => fitClamps($('queue')));
 }
 
@@ -410,19 +411,25 @@ $('backupBtn').onclick = async e => {
 };
 
 /* ---------- organizer actions ---------- */
+// Organizers can trim or tidy a story's text before approving (for example a story cut off mid-sentence).
+// The visitor's submission is not changed; only the published copy uses the edited text.
+$('queue').addEventListener('input', e => { const t = e.target.closest('textarea[data-ed]'); if (t) edits[t.dataset.ed] = t.value; });
 $('queue').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b || !isAdmin) return; const id = b.dataset.ok || b.dataset.no; const s = queue.find(q => q.id === id); if (!s) return;
+  const b = e.target.closest('button'); if (!b || !isAdmin) return;
+  if (b.dataset.edit) { const s = queue.find(q => q.id === b.dataset.edit); if (s) { edits[s.id] = s.body; renderQueue(); $('ed-' + s.id)?.focus(); } return; } const id = b.dataset.ok || b.dataset.no; const s = queue.find(q => q.id === id); if (!s) return;
   if (b.dataset.no && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to delete'; return; }
   b.disabled = true;
   try {
     const batch = writeBatch(db);
     if (b.dataset.ok) {
       const ref = doc(collection(db, 'stories')), ph = subPhotos(s);
-      batch.set(ref, { name: s.name, year: s.year || '', title: s.title || '', body: s.body, at: s.at || Date.now(), approvedAt: Date.now(), hasPhoto: ph.length > 0, photoCount: ph.length, album: /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? s.album : '' });
+      const body = id in edits ? edits[id].trim() : s.body;
+      if (!body || body.length > 10000) { b.disabled = false; b.textContent = body ? 'Text is over 10,000 characters' : 'Text can’t be empty'; setTimeout(() => b.textContent = 'Approve', 2500); return; }
+      batch.set(ref, { name: s.name, year: s.year || '', title: s.title || '', body, at: s.at || Date.now(), approvedAt: Date.now(), hasPhoto: ph.length > 0, photoCount: ph.length, album: /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? s.album : '' });
       if (ph.length) batch.set(doc(db, 'photos', ref.id), { list: ph });
     }
     batch.delete(doc(db, 'submissions', id));
-    await batch.commit();
+    await batch.commit(); delete edits[id];
     if (b.dataset.ok) loadStories(false);
   } catch (err) { console.warn(err); b.disabled = false; b.textContent = 'Failed, try again'; }
 });
