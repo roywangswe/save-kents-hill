@@ -14,7 +14,7 @@ const okImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64
 async function copy(text, btn) { const o = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy blocked: select and copy manually'; } setTimeout(() => btn.textContent = o, 1800); }
 
 // Alphabetical so people can scan for their field; Other always last.
-const AREAS = ['Business & strategy', 'Education & admissions', 'Events', 'Finance & accounting', 'Fundraising & development', 'Grant writing', 'Legal', 'Major gift prospects', 'Marketing & PR', 'Nonprofit governance', 'Press & media contacts', 'Real estate & facilities', 'Social media', 'Tech & web', 'Other'];
+const AREAS = ['Business & strategy', 'Donor introductions', 'Education & admissions', 'Events', 'Finance & accounting', 'Fundraising', 'Government relations', 'Grant writing', 'Legal', 'Marketing & PR', 'Nonprofit boards & governance', 'Photography & video', 'Press & media contacts', 'Real estate & facilities', 'Social media', 'Website & tech', 'Other'];
 $('areas').innerHTML = AREAS.map((a, i) => `<label><input type="checkbox" value="${esc(a)}" id="ar${i}">${esc(a)}</label>`).join('');
 // Ticking "Other" opens a short box to say what.
 const otherBox = $('areas').querySelector('input[value="Other"]');
