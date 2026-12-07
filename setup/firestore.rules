@@ -23,7 +23,11 @@ service cloud.firestore {
     // Public settings (letter of intent, contact email, goal) and pledge total.
     match /site/{docId} {
       allow read: if true;
-      allow write: if isAdmin() && (docId == 'settings' || docId == 'stats');
+      // Organizer pages keep the totals exact. Each write from the current page stamps countedAt;
+      // writes without it come from an outdated organizer page and are refused, so an old open tab
+      // can't keep overwriting the total with a different calculation.
+      allow write: if isAdmin() && (docId == 'settings'
+        || (docId == 'stats' && (resource == null || request.resource.data.diff(resource.data).affectedKeys().hasAny(['countedAt']))));
       // Anyone signing the pledge may move the public totals, but only by exactly the change
       // in their own private amount, and the signature count only by +1 for a first-time signer,
       // saved in the same transaction (see totalOk below).

@@ -219,7 +219,7 @@ function renderShare() {
 // Public total = every pledge under the threshold, plus large ones an organizer has confirmed (at that amount).
 function syncTotal() {
   const total = amounts.reduce((t, a) => t + ((+a.amount || 0) < LARGE || confirmed[a.id] === a.amount ? (+a.amount || 0) : 0), 0);
-  if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+  if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now(), countedAt: Date.now() }, { merge: true }).catch(() => {});
 }
 function renderOrg() {
   const amt = new Map(amounts.map(a => [a.id, a.amount])), em = new Map(contacts.map(c => [c.id, c.email]));
@@ -571,7 +571,7 @@ function setAdmin(on) {
   adminUnsubs.push(onSnapshot(collection(db, 'pledges'), s => {
     allPledges = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg();
     // Keeps the public signature count exact (it also corrects itself after deletions).
-    if (s.size !== (+stats.signers || 0)) setDoc(doc(db, 'site', 'stats'), { signers: s.size, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+    if (s.size !== (+stats.signers || 0)) setDoc(doc(db, 'site', 'stats'), { signers: s.size, updatedAt: Date.now(), countedAt: Date.now() }, { merge: true }).catch(() => {});
   }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeContacts'), s => { contacts = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeAmounts'), s => {
