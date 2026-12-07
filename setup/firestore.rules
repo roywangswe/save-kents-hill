@@ -72,6 +72,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Pledge signers' optional email: the signer and organizers only, never public.
+    match /pledgeContacts/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['email', 'at'])
+        && req(request.resource.data.email, 200) && request.resource.data.email.matches('^[^ @<>]+@[^ @<>]+[.][^ @<>]+$')
+        && request.resource.data.at is number;
+      allow delete: if isAdmin();
+    }
+
     // Volunteer sign-ups: private to the person and organizers.
     match /signups/{uid} {
       allow read: if isMe(uid) || isAdmin();

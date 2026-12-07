@@ -194,7 +194,10 @@ nav.top a:hover{background:var(--blue2)}
         <div class="f"><label for="pYear">Class year (if any)</label><input id="pYear" inputmode="numeric" placeholder="e.g. 1998"></div>
         <div class="f"><label for="pTown">Town and state</label><input id="pTown" autocomplete="address-level2"></div>
       </div>
-      <div class="f"><label for="pAmt">Pledge amount in whole dollars (optional)</label><input id="pAmt" inputmode="numeric" placeholder="0"></div>
+      <div class="row">
+        <div class="f"><label for="pEmail">Email (optional, private)</label><input id="pEmail" type="email" autocomplete="email" inputmode="email" aria-describedby="pEmailHint"><small class="hint" id="pEmailHint">Only the organizing committee sees this. We’ll use it to send campaign updates.</small></div>
+        <div class="f"><label for="pAmt">Pledge amount in whole dollars (optional)</label><input id="pAmt" inputmode="numeric" placeholder="0"></div>
+      </div>
       <div class="f esig">
         <label for="pSig">Electronic signature: type your full name *</label>
         <input id="pSig" autocomplete="name">
@@ -211,7 +214,7 @@ nav.top a:hover{background:var(--blue2)}
       <h3 style="margin-top:22px">Who has signed</h3>
       <ul class="signers" id="signers"><li class="note">Loading signatures…</li></ul>
       <button type="button" class="btn alt sm" id="allSBtn" hidden style="margin-top:12px"></button>
-      <p class="note">Names, relationship, class year and town are shown publicly. Individual dollar amounts are private to the organizing committee.</p>
+      <p class="note">Names, relationship, class year and town are shown publicly. Email addresses and individual dollar amounts are private to the organizing committee.</p>
     </div>
   </div>
 </div></section>
@@ -275,6 +278,7 @@ nav.top a:hover{background:var(--blue2)}
 .clamp.long:not(.open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3.5em;background:linear-gradient(transparent,var(--card))}
 .clamp.open{max-height:none}
 .morebtn{background:none;border:0;padding:6px 0;margin-top:4px;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hint{display:block;margin-top:4px;color:var(--mute);font-size:14px}
 .count{display:block;margin-top:4px;color:var(--mute);font-size:14px;text-align:right}.count.over{color:var(--red);font-weight:700}
 .slide .tx{padding:20px 22px}.slide .by{color:var(--mute);font-size:15px;margin-bottom:10px}
 .slide p{white-space:pre-wrap;margin:0}
@@ -437,7 +441,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <div class="sechead"><h3>Volunteers &amp; contributors <span class="note" id="vCount"></span></h3><button class="btn alt sm" id="csvV" title="Copies the full volunteer list, including contact details, for pasting into a spreadsheet">Copy as CSV</button></div>
       <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Contact</th><th>Areas</th><th>Gift / time</th><th>Remove</th></tr></thead><tbody id="vRows"><tr><td colspan="5" class="note">No sign-ups yet.</td></tr></tbody></table></div>
   <div class="sechead" style="margin-top:36px"><h3>Pledges <span class="note" id="plCount"></span></h3><button class="btn alt sm" id="csvP" title="Copies every pledge, including private amounts, for pasting into a spreadsheet">Copy as CSV</button></div>
-      <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Details</th><th>Amount</th><th>Signed</th><th>Remove</th></tr></thead><tbody id="plRows"><tr><td colspan="5" class="note">No pledges yet.</td></tr></tbody></table></div>
+      <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Details</th><th>Email</th><th>Amount</th><th>Signed</th><th>Remove</th></tr></thead><tbody id="plRows"><tr><td colspan="6" class="note">No pledges yet.</td></tr></tbody></table></div>
 </div></section>
 
 <style>
