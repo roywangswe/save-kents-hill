@@ -104,11 +104,16 @@ $('plRows').addEventListener('click', async e => {
   try { const batch = writeBatch(db); batch.delete(doc(db, 'pledges', p.id)); batch.delete(doc(db, 'pledgeAmounts', p.id)); await batch.commit(); refreshCount(); }
   catch (err) { console.warn(err); b.disabled = false; alert('Could not delete. Please try again.'); }
 });
+// Full-size photo viewer for the review queue and the slideshow.
+function zoom(src) { if (!src) return; const lb = $('lb'); lb.querySelector('img').src = src; if (lb.showModal) lb.showModal(); else lb.setAttribute('open', ''); }
+$('lb').addEventListener('click', e => { if (e.target.closest('.x') || e.target === $('lb')) $('lb').close(); });
+$('queue').addEventListener('click', e => { const z = e.target.closest('[data-zoom]'); if (z) zoom(z.querySelector('img').src); });
+$('car').addEventListener('click', e => { if (e.target.matches('.pics>img')) zoom(e.target.src); });
 const subPhotos = s => (Array.isArray(s.photos) ? s.photos : s.photo ? [s.photo] : []).filter(okImg);
 function renderQueue() {
   const list = [...queue].sort((a, b) => (a.at || 0) - (b.at || 0));
   $('qCount').textContent = list.length ? '(' + list.length + ')' : ''; $('navQ').textContent = list.length ? ' (' + list.length + ' to review)' : '';
-  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi${ph.length ? '' : ' np'}">${ph.length ? `<div class="qpics">${ph.map((src, i) => `<img src="${esc(src)}" alt="Submitted photo ${i + 1}">`).join('')}</div>` : ''}<div><h3>${esc(s.title || 'Untitled')}</h3><div class="note">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p>${esc(s.body)}</p>${s.album ? `<p class="note">Album link: ${esc(s.album)} ${albumLink(s) ? '(opens in a new tab: ' + albumLink(s) + ')' : '(not a valid https link, so it won’t be shown)'}</p>` : ''}<div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
+  $('queue').innerHTML = list.length ? list.map(s => { const ph = subPhotos(s); return `<div class="qi"><h3>${s.title ? esc(s.title) : '<span class="meta">No title</span>'}</h3><div class="meta">From ${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''} · submitted ${s.at ? esc(new Date(s.at).toLocaleString()) : ''}</div><p>${esc(s.body)}</p>${s.album ? `<div class="qalbum">Album link: ${albumLink(s) ? `<a href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">${esc(s.album)} ↗</a> <span class="meta">(check it before approving)</span>` : esc(s.album) + ' <span class="meta">(not a valid link, so it won’t be shown)</span>'}</div>` : ''}${ph.length ? `<div class="qpics">${ph.map((src, i) => `<button type="button" data-zoom aria-label="Enlarge photo ${i + 1} of ${ph.length}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}<div class="acts"><button class="btn" data-ok="${esc(s.id)}">Approve</button><button class="btn alt" data-no="${esc(s.id)}">Reject</button></div></div>`; }).join('') : '<div class="empty">No stories waiting for review.</div>';
 }
 
 /* ---------- static buttons ---------- */
