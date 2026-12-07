@@ -155,9 +155,9 @@ $('csvP').onclick = async e => {
   try {
     const all = (await getDocs(collection(db, 'pledges'))).docs.map(d => ({ id: d.id, ...d.data() }));
     const amt = new Map(amounts.map(a => [a.id, a.amount]));
-    btn.textContent = 'Copy pledges as CSV';
+    btn.textContent = 'Copy as CSV';
     copy(csv(all.map(p => ({ ...p, amount: amt.get(p.id) || 0, signature: p.esig?.signature || '', consent: p.esig?.consent ? 'yes' : '', signedAt: p.esig?.signedAt || '' })), ['name', 'rel', 'year', 'town', 'amount', 'signature', 'consent', 'signedAt']), btn);
-  } catch { btn.textContent = 'Could not load pledges'; }
+  } catch { btn.textContent = 'Could not load pledges'; setTimeout(() => btn.textContent = 'Copy as CSV', 2500); }
 };
 $('copyMail').onclick = e => copy(mailText(), e.currentTarget);
 document.addEventListener('click', e => { const m = $('emailMenu'); if (m && !m.hidden && !e.target.closest('.emenu')) { m.hidden = true; $('emailBtn').setAttribute('aria-expanded', 'false'); } });

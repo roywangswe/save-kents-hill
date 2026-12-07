@@ -318,7 +318,10 @@ nav.top a:hover{background:var(--blue2)}
 #organizers{border-top:3px solid var(--rule)}
 .rm{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:22px;line-height:1;cursor:pointer;padding:0}
 .rm:hover,.rm:focus-visible{border-color:var(--red);color:var(--red)}
-.tbl td:last-child{text-align:right;width:56px}
+.tbl td:last-child,.tbl th:last-child{text-align:right;width:56px}
+.tbl td[colspan]{text-align:left;width:auto}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 8px}.sechead h3{margin:0}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px;border-radius:7px}
 .queue{display:grid;gap:14px;margin:0 0 36px}
 .qi{background:var(--card);border:1.5px solid var(--line);border-left:5px solid #d9a400;border-radius:10px;padding:18px 20px}
 .qi h3{margin:0 0 4px}.qi .meta{color:var(--mute);font-size:15px}
@@ -357,11 +360,9 @@ nav.top a:hover{background:var(--blue2)}
   <h3>Stories waiting for review <span class="note" id="qCount"></span></h3>
   <p class="note" style="margin-top:0">Nothing below is public until you approve it. Rejecting deletes the submission permanently.</p>
   <div class="queue" id="queue"><div class="empty">No stories waiting for review.</div></div>
-  <h3>Volunteers &amp; contributors <span class="note" id="vCount"></span></h3>
-  <div class="carnav" style="margin:6px 0 12px"><button class="btn alt" id="csvV">Copy volunteers as CSV</button></div>
+  <div class="sechead"><h3>Volunteers &amp; contributors <span class="note" id="vCount"></span></h3><button class="btn alt sm" id="csvV" title="Copies the full volunteer list, including contact details, for pasting into a spreadsheet">Copy as CSV</button></div>
       <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Contact</th><th>Areas</th><th>Gift / time</th><th>Remove</th></tr></thead><tbody id="vRows"><tr><td colspan="5" class="note">No sign-ups yet.</td></tr></tbody></table></div>
-  <h3 style="margin-top:36px">Pledges <span class="note" id="plCount"></span></h3>
-  <div class="carnav" style="margin:6px 0 12px"><button class="btn alt" id="csvP">Copy pledges as CSV</button></div>
+  <div class="sechead" style="margin-top:36px"><h3>Pledges <span class="note" id="plCount"></span></h3><button class="btn alt sm" id="csvP" title="Copies every pledge, including private amounts, for pasting into a spreadsheet">Copy as CSV</button></div>
       <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Details</th><th>Amount</th><th>Signed</th><th>Remove</th></tr></thead><tbody id="plRows"><tr><td colspan="5" class="note">No pledges yet.</td></tr></tbody></table></div>
 </div></section>
 
