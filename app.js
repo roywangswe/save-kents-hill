@@ -121,13 +121,13 @@ function parseAmount(raw) {
 // Live check under the amount box, so a slip like an extra zero is caught before signing.
 function amountPreview() {
   const n = parseAmount($('pAmt').value), el = $('pAmtPreview');
-  el.textContent = !$('pAmt').value.trim() ? '' : Number.isNaN(n) ? 'Please enter a number of dollars, for example 3000.' : n ? 'You are pledging ' + money(n) + (n >= LARGE ? ' (confirmed personally by our fundraising team)' : '') : '';
+  el.textContent = !$('pAmt').value.trim() ? '' : Number.isNaN(n) ? 'Please enter a number of dollars, for example 3000.' : n ? 'You are pledging ' + money(n) + (n >= LARGE ? ' (our fundraising team will confirm it with you personally)' : '') : '';
   el.classList.toggle('over', Number.isNaN(n));
 }
 const STORY_MAX = 10000;
 const PLEDGE_MAX = 10000000;
 // Pledges of $25,000 or more are confirmed personally before they join the public total.
-const LARGE = 25000, counted = x => (x < LARGE ? x : 0);
+const LARGE = 25000, counted = x => x; // every pledge counts toward the public total; large ones are still flagged for follow-up
 function storyCount() {
   const n = $('sBody').value.trim().length, c = $('sBodyCount');
   c.textContent = n > STORY_MAX * 0.8 ? `${n.toLocaleString()} of ${STORY_MAX.toLocaleString()} characters` + (n > STORY_MAX ? ', please shorten' : '') : '';
@@ -216,9 +216,9 @@ function renderShare() {
   const to = ce || 'info@savekentshill.org';
   $('contact').href = 'mailto:' + to; $('contact').textContent = to;
 }
-// Public total = every pledge under the threshold, plus large ones an organizer has confirmed (at that amount).
+// Public total = every pledge. Large ones are flagged "Awaiting confirmation" for the fundraising team to follow up.
 function syncTotal() {
-  const total = amounts.reduce((t, a) => t + ((+a.amount || 0) < LARGE || confirmed[a.id] === a.amount ? (+a.amount || 0) : 0), 0);
+  const total = amounts.reduce((t, a) => t + (+a.amount || 0), 0);
   if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now(), countedAt: Date.now() }, { merge: true }).catch(() => {});
 }
 function renderOrg() {
@@ -248,7 +248,7 @@ $('plRows').addEventListener('click', async e => {
     const raw = prompt(`New pledge amount for ${p.name}, in whole dollars (0 for none):`, cur?.amount ? String(cur.amount) : ''); if (raw === null) return;
     const v = parseAmount(raw);
     if (Number.isNaN(v) || v > PLEDGE_MAX) { alert(`Please enter a number of dollars up to ${money(PLEDGE_MAX)}.`); return; }
-    if (v >= LARGE && !confirm(`Set ${p.name}’s pledge to ${money(v)} and mark it confirmed?\n\nIt will be added to the public total.`)) return;
+    if (v >= LARGE && !confirm(`Set ${p.name}’s pledge to ${money(v)} and mark it confirmed?`)) return;
     try {
       const batch = writeBatch(db);
       batch.set(doc(db, 'pledgeAmounts', p.id), { amount: v, at: cur?.at || Date.now(), editedAt: Date.now() });
@@ -260,7 +260,7 @@ $('plRows').addEventListener('click', async e => {
   const c = e.target.closest('[data-cfm]');
   if (c && isAdmin) {
     const p = allPledges.find(x => x.id === c.dataset.cfm), v = amounts.find(x => x.id === c.dataset.cfm)?.amount; if (!p || !v) return;
-    if (!confirm(`Confirm ${p.name}’s pledge of ${money(v)}?\n\nOnly do this after someone on the committee has spoken with them. It will be added to the public total.`)) return;
+    if (!confirm(`Confirm ${p.name}’s pledge of ${money(v)}?\n\nOnly do this after someone on the committee has spoken with them.`)) return;
     c.disabled = true; try { await setDoc(doc(db, 'confirmed', p.id), { amount: v, at: Date.now() }); } catch (err) { console.warn(err); c.disabled = false; alert('Could not confirm. Please try again.'); }
     return;
   }
@@ -419,7 +419,7 @@ $('pledgeForm').onsubmit = async e => {
   if (Number.isNaN(amt)) return say(m, 'Please enter the pledge amount as a number of dollars, for example 3000, or leave it blank.', true);
   if (amt > PLEDGE_MAX) return say(m, `Thank you! For pledges over ${money(PLEDGE_MAX)}, please email fundraising@savekentshill.org so a member of the committee can speak with you personally. You can still sign with a smaller amount, or leave the amount blank.`, true);
   if (amt >= LARGE && !email) return say(m, `For pledges of ${money(LARGE)} or more, please add your email so a member of our fundraising team can confirm it with you personally.`, true);
-  if (amt >= LARGE && !confirm(`Please confirm your pledge amount: ${money(amt)}.\n\nThis is a statement of intent, not a charge. Pledges of ${money(LARGE)} or more are confirmed personally by our fundraising team before they're added to the public total.\n\nClick Cancel to change it.`)) return;
+  if (amt >= LARGE && !confirm(`Please confirm your pledge amount: ${money(amt)}.\n\nThis is a statement of intent, not a charge. Pledges of ${money(LARGE)} or more are confirmed personally by our fundraising team.\n\nClick Cancel to change it.`)) return;
   const now = Date.now();
   const pledge = { name: name.slice(0, 100), rel: $('pRel').value, year: $('pYear').value.replace(/\D/g, '').slice(0, 4), town: $('pTown').value.trim().slice(0, 80), at: now,
     esig: { signature: sig.slice(0, 100), consent: true, consentText: PLEDGE_CONSENT, pledgeText: $('pledgeText').textContent.trim().slice(0, 2000), signedAt: new Date(now).toISOString() } };
@@ -436,7 +436,7 @@ $('pledgeForm').onsubmit = async e => {
     tx.set(pRef, pledge);
     tx.set(amtRef, { amount: amt, at: now });
     tx.set(statsRef, { pledgeTotal: base + counted(amt) - counted(old), signers, updatedAt: now });
-  }), 'Thank you, ' + name + '. Your signature is on the pledge' + (amt ? ' with a pledge of ' + money(amt) : '') + '.' + (amt >= LARGE ? ' A member of our fundraising team will email you to confirm it; it will be added to the public total once confirmed.' : '') + ' Signing again from this device updates your entry.');
+  }), 'Thank you, ' + name + '. Your signature is on the pledge' + (amt ? ' with a pledge of ' + money(amt) : '') + '.' + (amt >= LARGE ? ' A member of our fundraising team will email you to confirm it personally.' : '') + ' Signing again from this device updates your entry.');
   // The email is kept apart from the public signature, readable only by the signer and organizers.
   if (ok && email) setDoc(doc(db, 'pledgeContacts', user.uid), { email: email.slice(0, 200), at: Date.now() }).catch(err => console.warn(err));
   if (ok && wasNew) refreshCount();
