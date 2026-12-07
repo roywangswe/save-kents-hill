@@ -13,8 +13,11 @@ const say = (el, t, err) => { el.textContent = t; el.className = 'msg' + (err ? 
 const okImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s);
 async function copy(text, btn) { const o = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy blocked: select and copy manually'; } setTimeout(() => btn.textContent = o, 1800); }
 
-const AREAS = ['Legal', 'Finance & accounting', 'Fundraising & development', 'Major gift prospects', 'Real estate & facilities', 'Education & admissions', 'Nonprofit governance', 'Marketing & PR', 'Press & media contacts', 'Social media', 'Events', 'Tech & web', 'Grant writing', 'Business & strategy', 'Volunteer time', 'Monetary gift'];
+const AREAS = ['Legal', 'Finance & accounting', 'Fundraising & development', 'Major gift prospects', 'Real estate & facilities', 'Education & admissions', 'Nonprofit governance', 'Marketing & PR', 'Press & media contacts', 'Social media', 'Events', 'Tech & web', 'Grant writing', 'Business & strategy', 'Other'];
 $('areas').innerHTML = AREAS.map((a, i) => `<label><input type="checkbox" value="${esc(a)}" id="ar${i}">${esc(a)}</label>`).join('');
+// Ticking "Other" opens a short box to say what.
+const otherBox = $('areas').querySelector('input[value="Other"]');
+otherBox.addEventListener('change', () => { $('hOtherWrap').hidden = !otherBox.checked; if (otherBox.checked) $('hOther').focus(); });
 
 /* ---------- state ---------- */
 let user = null, isAdmin = false, settings = {}, stats = {}, recent = [], pledgeCount = 0;
@@ -294,7 +297,7 @@ $('pledgeForm').onsubmit = async e => {
 $('helpForm').onsubmit = async e => {
   e.preventDefault(); const m = $('hMsg'), name = $('hName').value.trim(), email = $('hEmail').value.trim();
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say(m, 'Please enter your name and a valid email.', true);
-  const d = { name: name.slice(0, 100), email: email.slice(0, 200), phone: $('hPhone').value.trim().slice(0, 40), rel: $('hRel').value, year: $('hYear').value.replace(/\D/g, '').slice(0, 4), job: $('hJob').value.trim().slice(0, 150), areas: [...document.querySelectorAll('#areas input:checked')].map(i => i.value), gift: $('hGift').value, hours: $('hHours').value, note: $('hNote').value.trim().slice(0, 3000), at: Date.now() };
+  const d = { name: name.slice(0, 100), email: email.slice(0, 200), phone: $('hPhone').value.trim().slice(0, 40), rel: $('hRel').value, year: $('hYear').value.replace(/\D/g, '').slice(0, 4), job: $('hJob').value.trim().slice(0, 150), areas: [...document.querySelectorAll('#areas input:checked')].map(i => i.value === 'Other' && $('hOther').value.trim() ? 'Other: ' + $('hOther').value.trim().slice(0, 100) : i.value), gift: $('hGift').value, hours: $('hHours').value, note: $('hNote').value.trim().slice(0, 3000), at: Date.now() };
   await save($('hSubmit'), m, () => setDoc(doc(db, 'signups', user.uid), d), 'Thank you, ' + name + '. The committee will be in touch. Sending again from this device updates your details.');
 };
 $('storyForm').onsubmit = async e => {
