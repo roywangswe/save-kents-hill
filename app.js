@@ -27,6 +27,15 @@ const photoCache = new Map();
 const adminUnsubs = [];
 
 /* ---------- renderers ---------- */
+// "Who we are": committee list and Facebook link, both edited under Site settings.
+function renderWho() {
+  const rows = String(settings.committee || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 40).map(l => { const m = l.split(/\s+[—–-]\s+|\s*\|\s*/); return [m[0], m.slice(1).join(' · ')]; });
+  $('members').hidden = !rows.length;
+  $('members').innerHTML = rows.map(([n, r]) => `<li><b>${esc(n)}</b>${r ? `<span>${esc(r)}</span>` : ''}</li>`).join('');
+  const fb = /^https:\/\/(www\.|m\.)?(facebook|fb)\.com\/[^\s<>"']+$/i.test(settings.facebook || '') ? settings.facebook : '';
+  for (const id of ['fbLink', 'fbFoot']) { $(id).hidden = !fb; if (fb) $(id).href = fb; }
+  $('fbFootSep').hidden = !fb;
+}
 function renderPledges() {
   const total = +stats.pledgeTotal || 0;
   $('pCount').textContent = pledgeCount.toLocaleString(); $('heroCount').textContent = pledgeCount.toLocaleString(); $('pTotal').textContent = money(total);
@@ -145,7 +154,8 @@ function renderShare() {
   });
   $('emailCopy').onclick = ev => { copy(mailText(), ev.currentTarget); setTimeout(() => setOpen(false), 900); };
   const ce = settings.email && /^[^\s<>@]+@[^\s<>@]+$/.test(settings.email) ? settings.email : '';
-  $('contact').innerHTML = ce ? `Email the organizing committee at <a href="mailto:${esc(ce)}">${esc(ce)}</a>.` : 'Organizer contact details will be posted soon.';
+  const to = ce || 'info@savekentshill.org';
+  $('contact').innerHTML = `Questions, ideas or press inquiries: email the committee at <a href="mailto:${esc(to)}">${esc(to)}</a>.`;
 }
 function renderOrg() {
   const amt = new Map(amounts.map(a => [a.id, a.amount]));
@@ -337,7 +347,7 @@ $('storyForm').onsubmit = async e => {
 };
 $('setForm').onsubmit = async e => {
   e.preventDefault();
-  const d = { email: $('cEmail').value.trim().slice(0, 200), url: $('cUrl').value.trim().slice(0, 300), goal: Math.max(0, parseFloat($('cGoal').value.replace(/[^0-9.]/g, '')) || 0), letter: $('cLetter').value.slice(0, 20000) };
+  const d = { email: $('cEmail').value.trim().slice(0, 200), url: $('cUrl').value.trim().slice(0, 300), goal: Math.max(0, parseFloat($('cGoal').value.replace(/[^0-9.]/g, '')) || 0), letter: $('cLetter').value.slice(0, 20000), facebook: $('cFacebook').value.trim().replace(/^(?!https?:\/\/)(?=\S)/, 'https://').slice(0, 300), committee: $('cCommittee').value.slice(0, 4000) };
   await save($('cSave'), $('cMsg'), () => setDoc(doc(db, 'site', 'settings'), d), 'Settings saved.');
 };
 
@@ -387,7 +397,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
   const slow = setTimeout(() => status('Still connecting to the campaign data…'), 10000);
   const done = () => { clearTimeout(slow); if ($('status').textContent.startsWith('Still')) status(''); };
 
-  onSnapshot(doc(db, 'site', 'settings'), s => { done(); settings = s.exists() ? s.data() : {}; renderPledges(); renderLetter(); renderShare(); if (isAdmin) fillSettings(); }, () => done());
+  onSnapshot(doc(db, 'site', 'settings'), s => { done(); settings = s.exists() ? s.data() : {}; renderPledges(); renderLetter(); renderShare(); renderWho(); if (isAdmin) fillSettings(); }, () => done());
   onSnapshot(doc(db, 'site', 'stats'), s => { stats = s.exists() ? s.data() : {}; renderPledges(); }, () => {});
   onSnapshot(query(collection(db, 'pledges'), orderBy('at', 'desc'), limit(SHOWN)), s => { done(); recent = s.docs.map(d => d.data()); renderPledges(); }, () => {});
   refreshCount(); loadStories(false);
@@ -404,7 +414,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
     prefill();
   });
 }
-function fillSettings() { if (document.activeElement?.closest('#setForm')) return; $('cEmail').value = settings.email || ''; $('cUrl').value = settings.url || ''; $('cGoal').value = settings.goal || ''; $('cLetter').value = settings.letter || ''; }
+function fillSettings() { if (document.activeElement?.closest('#setForm')) return; $('cEmail').value = settings.email || ''; $('cUrl').value = settings.url || ''; $('cGoal').value = settings.goal || ''; $('cLetter').value = settings.letter || ''; $('cFacebook').value = settings.facebook || ''; $('cCommittee').value = settings.committee || ''; }
 function setAdmin(on) {
   if (on === isAdmin) return; isAdmin = on;
   $('organizers').hidden = !on; $('navOrg').hidden = !on;

@@ -79,7 +79,7 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
       </div>
       <div class="cta">
         <a class="btn" href="#pledge">Sign the pledge</a>
-        <a class="btn alt" href="#help">Offer your skills</a>
+        <a class="btn alt" href="#letter">Read our letter to the Board</a>
       </div>
     </div>
     <figure class="art">
@@ -97,9 +97,72 @@ nav.top a:hover{background:var(--blue2)}
 .status.on{display:block}
 </style>
 <nav class="top" aria-label="Sections"><div class="wrap">
-  <a href="#pledge">Pledge</a><a href="#help">Get involved</a><a href="#stories">Stories &amp; photos</a><a href="#letter">Letter of intent</a><a href="#share">Spread the word</a><a href="#organizers" id="navOrg" hidden>Organizers<span id="navQ"></span></a>
+  <a href="#purpose">Our purpose</a><a href="#letter">Letter of intent</a><a href="#pledge">Pledge</a><a href="#help">Get involved</a><a href="#stories">Stories &amp; photos</a><a href="#share">Spread the word</a><a href="#who">Who we are</a><a href="#organizers" id="navOrg" hidden>Organizers<span id="navQ"></span></a>
 </div></nav>
 <div class="status" id="status" role="status"></div>
+
+<style>
+#purpose .ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 18px}
+#purpose .way{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px}
+#purpose .way h3{margin:0;font-size:19px}#purpose .way p{margin:0;color:var(--mute);font-size:16px;flex:1}
+#purpose .way a{font-weight:700;color:var(--ink);text-underline-offset:3px}
+#purpose .notmoney{background:var(--blue2);border-radius:8px;padding:12px 16px;font-size:16px;margin:0}
+@media(max-width:820px){#purpose .ways{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="purpose"><div class="wrap">
+  <h2>Why this site exists</h2>
+  <p class="lede">Save Kents Hill is a volunteer committee of alumni, parents, students, former faculty and friends. We have written an open letter asking the Board of Trustees to work with us to find out whether Kents Hill has a future beyond June 2027. This site exists to show the Board that a real community stands behind that request, and to organize the people ready to help.</p>
+  <div class="ways">
+    <div class="way"><h3>1. Back the letter</h3><p>Add your name to the pledge, so the Board can see how many people support our requests.</p><a href="#pledge">Sign the pledge ↓</a></div>
+    <div class="way"><h3>2. Bring your skills</h3><p>Legal, finance, enrollment, fundraising and more. Tell us what you can offer.</p><a href="#help">Get involved ↓</a></div>
+    <div class="way"><h3>3. Share what it means</h3><p>Stories and photos remind the trustees and the public what is at stake.</p><a href="#stories">Share a story ↓</a></div>
+  </div>
+  <p class="notmoney"><b>We are not collecting money.</b> A dollar amount on the pledge is a statement of intent, not a charge. It shows the support that could follow if the Board works with us on a way forward.</p>
+</div></section>
+
+<style>
+#letter{background:var(--blue);color:#fff}
+#letter .lede{color:#c9d7e6}
+/* Letter colors: light first, dark below (same approach as :root, for older iPhones). */
+.paper{--pbg:#fdfcf9;--pink:#1a1a1a;--pline:transparent;--pshadow:#0005;--nbg:#fff4d6;--nink:#5a4300;--emute:#666;--eline:#ccc;background:var(--pbg);color:var(--pink);border:1px solid var(--pline);max-width:780px;padding:clamp(24px,5vw,56px);border-radius:6px;box-shadow:0 18px 40px var(--pshadow);font-size:17px;line-height:1.65}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}}
+:root[data-theme=dark] .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}
+.paper p{margin:0 0 1em;white-space:pre-wrap}
+.paper h3{font-size:22px;margin:0 0 .8em}.paper .asks{margin:0 0 1em;padding-left:1.4em}.paper .asks li{margin:0 0 .6em}
+.paper .draftnote{display:inline-block;background:var(--nbg);color:var(--nink);font-size:14px;padding:4px 10px;border-radius:4px}
+.paper .empty{color:var(--emute);border-color:var(--eline)}
+#letter .btn.alt{color:#fff;border-color:#ffffff40}
+</style>
+<section class="band" id="letter"><div class="wrap">
+  <h2>Our letter of intent</h2>
+  <p class="lede">The formal statement of what this committee intends to do and what we are asking of the Board of Trustees.</p>
+  <article class="paper" id="letterBody">
+    <p class="draftnote">Dated December 7, 2026</p>
+    <h3>An Open Letter to the Kents Hill School Board of Trustees and School Leadership</h3>
+    <p>To Board President Patricia R. Hatler, the Board of Trustees, and Head of School Molly MacKean:</p>
+    <p>We write as alumni, parents, students, former faculty and friends of Kents Hill School. When news of the closure reached us on December 3, it felt to each of us like a death in our family. The depth of that shock is a testament to Kents Hill’s legacy, and it is why we are stepping forward to help.</p>
+    <p>We know this was not an easy decision. No one becomes a trustee of a 200-year-old school hoping to be the board that closes it. It runs counter to one’s fiduciary and moral duties. We take you at your word that you share our sadness, and we do not doubt that you reached this conclusion only after a great deal of painful work.</p>
+    <p>We also understand the bind you were in. A school that tells the world its survival is in question risks losing the very families whose enrollment keeps it alive. There was no easy moment to sound that alarm. We do not write to relitigate the past.</p>
+    <p>We write because of what comes next. The school will not close until June 30, 2027. That leaves time, if we use it well, to find out together whether a sustainable future exists for Kents Hill, even if it looks different from the school we know today. Your announcement said that even at full enrollment the school is too small to sustain itself. If that is the problem, it is one this community wants to help solve, not merely mourn.</p>
+    <p>Kents Hill's amazing community has already answered. In the first 48 hours after the board announced the closure, small donors expressed support for the school totaling nearly half a million dollars. In addition, multiple individuals have come forward to express interest in making seven-figure gifts to save Kents Hill. Among us are people with deep experience in education, finance, fundraising, enrollment, operations and other sectors, and we are ready to put that experience to work for the school.</p>
+    <p>What we ask is modest and reasonable:</p>
+    <ol class="asks">
+      <li><b>Meet with us.</b> Virtually sit down with our representatives who are alumni, parents and students by December 18 for an open and honest discussion.</li>
+      <li><b>Share the record.</b> Let us see the analysis from the experts your announcement describes, so that any plan we bring rests on the school's real numbers rather than on guesswork.</li>
+      <li><b>Give the work time.</b> Take no irreversible steps through February 2, 2027, while we review the options together. We are not asking you to interrupt the school's daily life, only to avoid closing doors that cannot be reopened.</li>
+      <li><b>Postpone the closure.</b> Keep Kents Hill open through the end of the 2027-2028 school year, so that any plan we build together has a real chance to take hold.</li>
+      <li><b>Keep a place for today's students and staff.</b> Commit now that if a way forward is found, current students, faculty and staff will be welcome to remain part of the Kents Hill community the following academic year.</li>
+    </ol>
+    <p>We make that last request with care. We do not want our efforts to give false hope to anyone at Kents Hill today. Every student, teacher and staff member should do what is best for themselves and their families, including looking at other schools and other employment. We ask only that, if this work succeeds, they know a place is waiting for them because they too are a part of Kents Hill’s legacy.</p>
+    <p>We are not asking you to promise an outcome, and we are not asking you to carry this alone. We are asking you to work with us to test, honestly and on the record, whether another path exists. If together we find none, we will have reached that answer side by side, with the facts in front of us. That matters to the students in your care today, and to everyone who carries Kents Hill with them.</p>
+    <p>Every Kents Hill student learns the Kents Hill 10, ten values to live by: altruism, compassion, courage, friendship, honesty, perseverance, responsibility, scholarship, sportsmanship and tolerance. Those values are why so many of us have come forward this week, and they are the spirit in which we hope to work with you now. Courage and perseverance are on that list for moments exactly like this one.</p>
+    <p>We are a tapestry of Maine, America and the world, united by the common thread of Kents Hill and by one goal: to give it every real chance at its next century. We ask that you respond to this letter by close of business on December 11. We hope you will join us at the table. We will be there.</p>
+    <p>Respectfully,<br>Alumni, parents, students, former faculty and friends of Kents Hill School</p>
+  </article>
+
+  <div class="carnav"><button class="btn alt" id="copyLetter">Copy letter text</button><a class="btn" href="#pledge">Co-sign with the pledge</a></div>
+</div></section>
+
 
 <style>
 .pl{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px)}
@@ -244,48 +307,6 @@ nav.top a:hover{background:var(--blue2)}
   </form>
 </div></section>
 
-<style>
-#letter{background:var(--blue);color:#fff}
-#letter .lede{color:#c9d7e6}
-/* Letter colors: light first, dark below (same approach as :root, for older iPhones). */
-.paper{--pbg:#fdfcf9;--pink:#1a1a1a;--pline:transparent;--pshadow:#0005;--nbg:#fff4d6;--nink:#5a4300;--emute:#666;--eline:#ccc;background:var(--pbg);color:var(--pink);border:1px solid var(--pline);max-width:780px;padding:clamp(24px,5vw,56px);border-radius:6px;box-shadow:0 18px 40px var(--pshadow);font-size:17px;line-height:1.65}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}}
-:root[data-theme=dark] .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}
-.paper p{margin:0 0 1em;white-space:pre-wrap}
-.paper h3{font-size:22px;margin:0 0 .8em}.paper .asks{margin:0 0 1em;padding-left:1.4em}.paper .asks li{margin:0 0 .6em}
-.paper .draftnote{display:inline-block;background:var(--nbg);color:var(--nink);font-size:14px;padding:4px 10px;border-radius:4px}
-.paper .empty{color:var(--emute);border-color:var(--eline)}
-#letter .btn.alt{color:#fff;border-color:#ffffff40}
-</style>
-<section class="band" id="letter"><div class="wrap">
-  <h2>Our letter of intent</h2>
-  <p class="lede">The formal statement of what this committee intends to do and what we are asking of the Board of Trustees.</p>
-  <article class="paper" id="letterBody">
-    <p class="draftnote">Dated December 7, 2026</p>
-    <h3>An Open Letter to the Kents Hill School Board of Trustees and School Leadership</h3>
-    <p>To Board President Patricia R. Hatler, the Board of Trustees, and Head of School Molly MacKean:</p>
-    <p>We write as alumni, parents, students, former faculty and friends of Kents Hill School. When news of the closure reached us on December 3, it felt to each of us like a death in our family. The depth of that shock is a testament to Kents Hill’s legacy, and it is why we are stepping forward to help.</p>
-    <p>We know this was not an easy decision. No one becomes a trustee of a 200-year-old school hoping to be the board that closes it. It runs counter to one’s fiduciary and moral duties. We take you at your word that you share our sadness, and we do not doubt that you reached this conclusion only after a great deal of painful work.</p>
-    <p>We also understand the bind you were in. A school that tells the world its survival is in question risks losing the very families whose enrollment keeps it alive. There was no easy moment to sound that alarm. We do not write to relitigate the past.</p>
-    <p>We write because of what comes next. The school will not close until June 30, 2027. That leaves time, if we use it well, to find out together whether a sustainable future exists for Kents Hill, even if it looks different from the school we know today. Your announcement said that even at full enrollment the school is too small to sustain itself. If that is the problem, it is one this community wants to help solve, not merely mourn.</p>
-    <p>Kents Hill's amazing community has already answered. In the first 48 hours after the board announced the closure, small donors expressed support for the school totaling nearly half a million dollars. In addition, multiple individuals have come forward to express interest in making seven-figure gifts to save Kents Hill. Among us are people with deep experience in education, finance, fundraising, enrollment, operations and other sectors, and we are ready to put that experience to work for the school.</p>
-    <p>What we ask is modest and reasonable:</p>
-    <ol class="asks">
-      <li><b>Meet with us.</b> Virtually sit down with our representatives who are alumni, parents and students by December 18 for an open and honest discussion.</li>
-      <li><b>Share the record.</b> Let us see the analysis from the experts your announcement describes, so that any plan we bring rests on the school's real numbers rather than on guesswork.</li>
-      <li><b>Give the work time.</b> Take no irreversible steps through February 2, 2027, while we review the options together. We are not asking you to interrupt the school's daily life, only to avoid closing doors that cannot be reopened.</li>
-      <li><b>Postpone the closure.</b> Keep Kents Hill open through the end of the 2027-2028 school year, so that any plan we build together has a real chance to take hold.</li>
-      <li><b>Keep a place for today's students and staff.</b> Commit now that if a way forward is found, current students, faculty and staff will be welcome to remain part of the Kents Hill community the following academic year.</li>
-    </ol>
-    <p>We make that last request with care. We do not want our efforts to give false hope to anyone at Kents Hill today. Every student, teacher and staff member should do what is best for themselves and their families, including looking at other schools and other employment. We ask only that, if this work succeeds, they know a place is waiting for them because they too are a part of Kents Hill’s legacy.</p>
-    <p>We are not asking you to promise an outcome, and we are not asking you to carry this alone. We are asking you to work with us to test, honestly and on the record, whether another path exists. If together we find none, we will have reached that answer side by side, with the facts in front of us. That matters to the students in your care today, and to everyone who carries Kents Hill with them.</p>
-    <p>Every Kents Hill student learns the Kents Hill 10, ten values to live by: altruism, compassion, courage, friendship, honesty, perseverance, responsibility, scholarship, sportsmanship and tolerance. Those values are why so many of us have come forward this week, and they are the spirit in which we hope to work with you now. Courage and perseverance are on that list for moments exactly like this one.</p>
-    <p>We are a tapestry of Maine, America and the world, united by the common thread of Kents Hill and by one goal: to give it every real chance at its next century. We ask that you respond to this letter by close of business on December 11. We hope you will join us at the table. We will be there.</p>
-    <p>Respectfully,<br>Alumni, parents, students, former faculty and friends of Kents Hill School</p>
-  </article>
-
-  <div class="carnav"><button class="btn alt" id="copyLetter">Copy letter text</button><a class="btn" href="#pledge">Co-sign with the pledge</a></div>
-</div></section>
 
 <style>
 .share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
@@ -308,8 +329,6 @@ nav.top a:hover{background:var(--blue2)}
       <div class="sbtns" id="sbtns"></div>
       <p class="mailhint" id="mailHint" role="status" hidden></p>
       <p class="note" id="shareNote"></p>
-      <h3 style="margin-top:20px">Contact the committee</h3>
-      <p id="contact" class="note">Organizer contact details will be posted soon.</p>
     </div>
     <div>
       <h3>An email you can send</h3>
@@ -321,6 +340,21 @@ nav.top a:hover{background:var(--blue2)}
     </div>
   </div>
 </div></section>
+
+<style>
+#who .members{list-style:none;padding:0;margin:18px 0 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#who .members li{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px}
+#who .members b{display:block}#who .members span{color:var(--mute);font-size:15px}
+#who .reach{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+</style>
+<section class="band" id="who"><div class="wrap">
+  <h2>Who we are</h2>
+  <p class="lede">Save Kents Hill is organized by a volunteer committee of alumni, parents, students and former faculty. We are independent of the school, and we are glad to answer questions.</p>
+  <ul class="members" id="members" hidden></ul>
+  <p id="contact">Organizer contact details will be posted soon.</p>
+  <div class="reach"><a class="btn alt" id="fbLink" href="#" target="_blank" rel="noopener" hidden>Follow Save Kents Hill on Facebook ↗</a></div>
+</div></section>
+
 
 <style>
 #organizers{border-top:3px solid var(--rule)}
@@ -368,6 +402,8 @@ nav.top a:hover{background:var(--blue2)}
       <div class="f"><label for="cEmail">Committee email</label><input id="cEmail" type="email"></div>
       <div class="f"><label for="cUrl">Public link to this site (leave blank to use this site’s address)</label><input id="cUrl" type="url" placeholder="https://"></div>
       <div class="f"><label for="cGoal">Fundraising goal, USD (optional)</label><input id="cGoal" inputmode="decimal"></div>
+      <div class="f"><label for="cFacebook">Facebook page link</label><input id="cFacebook" type="url" placeholder="https://www.facebook.com/…"></div>
+      <div class="f"><label for="cCommittee">Committee members, shown under “Who we are” (one per line: Name — role, e.g. Jane Smith ’92 — Co-chair)</label><textarea id="cCommittee" rows="6"></textarea></div>
       <div class="f"><label for="cLetter">Letter of intent (blank line between paragraphs)</label><textarea id="cLetter" rows="12"></textarea></div>
       <button class="btn" id="cSave">Save settings</button><div class="msg" id="cMsg" role="status"></div>
     </form>
@@ -389,7 +425,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 <dialog id="lb" aria-label="Photo"><img alt=""><button type="button" class="x" aria-label="Close">×</button></dialog>
 <footer class="band" style="padding-block:28px"><div class="wrap">
   <span>Save Kents Hill: an independent effort by alumni, parents, students and friends. Not affiliated with or endorsed by Kents Hill School.</span>
-  <span><a href="#pledge" style="color:#fff">Sign the pledge ↑</a> · <button id="orgBtn" style="background:none;border:0;color:#b9c8d8;text-decoration:underline;cursor:pointer;font:inherit;padding:8px 0">Organizer sign in</button> <span id="orgMsg"></span></span>
+  <span><a href="#pledge" style="color:#fff">Sign the pledge ↑</a> · <a href="#who" style="color:#fff">Contact us</a> · <a id="fbFoot" href="#" target="_blank" rel="noopener" style="color:#fff" hidden>Facebook ↗</a><span id="fbFootSep" hidden> · </span><button id="orgBtn" style="background:none;border:0;color:#b9c8d8;text-decoration:underline;cursor:pointer;font:inherit;padding:8px 0">Organizer sign in</button> <span id="orgMsg"></span></span>
 </div></footer>
 
 <script type="module" src="app.js"></script>
