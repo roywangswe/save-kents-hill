@@ -39,8 +39,12 @@ service cloud.firestore {
         && existsAfter(pledgePath())
         && (!('signers' in request.resource.data) || request.resource.data.signers == signers + (exists(pledgePath()) ? 0 : 1))
         && existsAfter(amtPath())
-        && ((!exists(amtPath()) && request.resource.data.pledgeTotal == base + getAfter(amtPath()).data.amount)
-          || (exists(amtPath()) && request.resource.data.pledgeTotal == base + getAfter(amtPath()).data.amount - get(amtPath()).data.amount));
+        && ((!exists(amtPath()) && request.resource.data.pledgeTotal == base + counted(getAfter(amtPath()).data.amount))
+          || (exists(amtPath()) && request.resource.data.pledgeTotal == base + counted(getAfter(amtPath()).data.amount) - counted(get(amtPath()).data.amount)));
+    }
+    // Pledges of $25,000 or more join the public total only once an organizer confirms them.
+    function counted(a) {
+      return a < 25000 ? a : 0;
     }
 
     // Public pledge signatures: one per visitor, written only by that visitor.
@@ -70,6 +74,11 @@ service cloud.firestore {
         && request.resource.data.amount >= 0 && request.resource.data.amount <= 10000000
         && request.resource.data.at is number;
       allow delete: if isAdmin();
+    }
+
+    // Organizer confirmations of large pledges (amount confirmed). Organizers only.
+    match /confirmed/{uid} {
+      allow read, write: if isAdmin();
     }
 
     // Pledge signers' optional email: the signer and organizers only, never public.
