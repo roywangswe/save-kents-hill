@@ -32,9 +32,31 @@ function renderPledges() {
   $('pCount').textContent = pledgeCount.toLocaleString(); $('heroCount').textContent = pledgeCount.toLocaleString(); $('pTotal').textContent = money(total);
   const goal = +settings.goal || 0; $('goalWrap').hidden = !goal;
   if (goal) { $('goalBar').style.width = Math.min(100, total / goal * 100) + '%'; $('goalNote').textContent = money(total) + ' of ' + money(goal) + ' goal'; }
-  $('recentNote').hidden = pledgeCount <= recent.length;
-  $('signers').innerHTML = recent.length ? recent.map(p => `<li><span><b>${esc(p.name)}</b>${p.year ? ' ’' + esc(String(p.year).slice(-2)) : ''}<br><small>${esc(p.rel || '')}${p.town ? ' · ' + esc(p.town) : ''}</small></span><small>${p.at ? new Date(p.at).toLocaleDateString() : ''}</small></li>`).join('') : '<li class="note">Be the first to sign.</li>';
+  $('signers').innerHTML = recent.length ? recent.slice(0, SHOWN).map(signerLi).join('') : '<li class="note">Be the first to sign.</li>';
+  const more = Math.max(pledgeCount, recent.length) > SHOWN;
+  $('allSBtn').hidden = !more; $('allSBtn').textContent = 'See all ' + pledgeCount.toLocaleString() + ' signers';
 }
+const SHOWN = 8, PAGE = 50;
+const signerLi = p => `<li><span><b>${esc(p.name)}</b>${p.year ? ' ’' + esc(String(p.year).slice(-2)) : ''}<br><small>${esc(p.rel || '')}${p.town ? ' · ' + esc(p.town) : ''}</small></span><small>${p.at ? new Date(p.at).toLocaleDateString() : ''}</small></li>`;
+// Full list in a dialog, newest first, loaded 50 at a time so a big list stays fast and cheap.
+let allCursor = null;
+async function loadAllSigners(first) {
+  const more = $('allSMore'); more.disabled = true;
+  try {
+    const base = [collection(db, 'pledges'), orderBy('at', 'desc')];
+    const s = await getDocs(first || !allCursor ? query(...base, limit(PAGE)) : query(...base, startAfter(allCursor), limit(PAGE)));
+    if (first) $('allSList').innerHTML = '';
+    $('allSList').insertAdjacentHTML('beforeend', s.docs.map(d => signerLi(d.data())).join(''));
+    allCursor = s.docs[s.docs.length - 1] || allCursor;
+    const shown = $('allSList').children.length;
+    more.hidden = s.docs.length < PAGE; $('allSNote').textContent = 'Showing ' + shown.toLocaleString() + ' of ' + Math.max(pledgeCount, shown).toLocaleString();
+  } catch { $('allSNote').textContent = 'Could not load the list. Please try again.'; }
+  more.disabled = false;
+}
+$('allSBtn').onclick = () => { const d = $('allS'); d.showModal ? d.showModal() : d.setAttribute('open', ''); loadAllSigners(true); };
+$('allSMore').onclick = () => loadAllSigners(false);
+$('allS').querySelector('.x').onclick = () => $('allS').close();
+$('allS').addEventListener('click', e => { if (e.target === $('allS')) $('allS').close(); });
 async function refreshCount() { try { pledgeCount = (await getCountFromServer(collection(db, 'pledges'))).data().count; renderPledges(); } catch (e) { console.warn(e); } }
 
 const io = new IntersectionObserver(entries => { for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); loadPhoto(en.target); } }, { root: null, rootMargin: '200px' });
@@ -367,7 +389,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
 
   onSnapshot(doc(db, 'site', 'settings'), s => { done(); settings = s.exists() ? s.data() : {}; renderPledges(); renderLetter(); renderShare(); if (isAdmin) fillSettings(); }, () => done());
   onSnapshot(doc(db, 'site', 'stats'), s => { stats = s.exists() ? s.data() : {}; renderPledges(); }, () => {});
-  onSnapshot(query(collection(db, 'pledges'), orderBy('at', 'desc'), limit(20)), s => { done(); recent = s.docs.map(d => d.data()); renderPledges(); }, () => {});
+  onSnapshot(query(collection(db, 'pledges'), orderBy('at', 'desc'), limit(SHOWN)), s => { done(); recent = s.docs.map(d => d.data()); renderPledges(); }, () => {});
   refreshCount(); loadStories(false);
 
   onAuthStateChanged(auth, async u => {
