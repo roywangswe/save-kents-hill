@@ -10,11 +10,14 @@ The campaign website for savekentshill.org. It's plain HTML and JavaScript with 
 | `app.js` | Forms, story slideshow, share buttons and organizer tools |
 | `config.js` | Connects the site to Firebase. Until it's filled in, the site shows a "preview only" banner and the forms don't save |
 | `hero.jpg` | Watercolor of the hall at the top of the page |
+| `share.jpg` | The preview picture Facebook, LinkedIn, X and text messages show when someone shares the link |
+| `vercel.json` | Security settings Vercel sends with every page |
 | `brand/` | The Save Kents Hill bell logo (PNG for profile pictures, SVG for print) |
 | `setup/SETUP-GUIDE.md` | Step-by-step setup for Firebase, Vercel and the domain |
 | `setup/firestore.rules` | Database security rules, pasted into the Firebase console |
+| `tests/`, `firebase.json` | Automatic checks of the security rules and a private test mode. See `tests/README.md` |
 
-`README.md` and `setup/` are listed in `.vercelignore`, so they aren't published on the website.
+`README.md`, `setup/`, `tests/` and `firebase.json` are listed in `.vercelignore`, so they aren't published on the website.
 
 ## Making a change
 
@@ -26,6 +29,7 @@ Common edits:
 - **Open letter:** search `index.html` for `Open Letter`. Once Firebase is set up, organizers can also paste the final letter under Organizer tools on the site, and that version replaces the one in the file.
 - **Pledge wording:** search `index.html` for `pledgeText`.
 - **Top-of-page text:** search `index.html` for `class="hero"`.
+- **Share preview picture:** replace `share.jpg` with another 1200 × 630 image. Once savekentshill.org is live, change the `og:image` address in `index.html` to `https://savekentshill.org/share.jpg`.
 
 ## Turning the forms on
 
