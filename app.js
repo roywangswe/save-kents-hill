@@ -91,6 +91,21 @@ function renderShare() {
   const setOpen = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('a').focus(); };
   btn.onclick = () => setOpen(menu.hidden);
   menu.addEventListener('click', ev => { if (ev.target.closest('a')) setOpen(false); });
+  // A mailto link fails silently when no mail app is set up (common on Macs where Apple Mail has no account).
+  // If the browser keeps focus for 2 seconds after the click, assume nothing opened and say what to do instead.
+  const mailtoLink = menu.querySelector('a[href^="mailto:"]');
+  mailtoLink.addEventListener('click', () => {
+    const hint = $('mailHint'); hint.hidden = true;
+    let left = false; const away = () => { left = true; };
+    window.addEventListener('blur', away, { once: true }); document.addEventListener('visibilitychange', away, { once: true });
+    setTimeout(() => {
+      window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', away);
+      if (left || !document.hasFocus()) return;
+      hint.innerHTML = 'Nothing opened? This device may not have a mail app set up. Choose <b>Gmail</b>, <b>Outlook</b> or <b>Yahoo Mail</b> from the Email menu instead, or <button type="button" class="linkbtn" id="hintCopy">copy the email text</button> and paste it into any email.';
+      hint.hidden = false;
+      $('hintCopy').onclick = ev => copy(mailText(), ev.currentTarget);
+    }, 2000);
+  });
   $('emailCopy').onclick = ev => { copy(mailText(), ev.currentTarget); setTimeout(() => setOpen(false), 900); };
   const ce = settings.email && /^[^\s<>@]+@[^\s<>@]+$/.test(settings.email) ? settings.email : '';
   $('contact').innerHTML = ce ? `Email the organizing committee at <a href="mailto:${esc(ce)}">${esc(ce)}</a>.` : 'Organizer contact details will be posted soon.';
