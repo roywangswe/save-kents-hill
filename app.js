@@ -104,6 +104,7 @@ const albumLink = s => /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? `<a class=
 // Stories can be up to 10,000 characters (about 1,600 words). The count appears as people get close,
 // and nothing is ever cut off silently.
 const STORY_MAX = 10000;
+const PLEDGE_MAX = 10000000;
 function storyCount() {
   const n = $('sBody').value.trim().length, c = $('sBodyCount');
   c.textContent = n > STORY_MAX * 0.8 ? `${n.toLocaleString()} of ${STORY_MAX.toLocaleString()} characters` + (n > STORY_MAX ? ', please shorten' : '') : '';
@@ -353,7 +354,11 @@ $('pledgeForm').onsubmit = async e => {
   if (!$('pConsent').checked) return say(m, 'Please tick the box to confirm your electronic signature.', true);
   { const bm = blockedMsg([['Your name', name], ['Town and state', $('pTown').value]]); if (bm) return say(m, bm, true); }
   if (!user) return say(m, 'Still connecting. Please try again in a moment.', true);
-  const amt = Math.min(100000000, Math.max(0, Math.round(parseFloat($('pAmt').value.replace(/[^0-9.]/g, '')) || 0)));
+  // Pledges are capped at $10 million (anything larger goes to the fundraising team personally), and large
+  // amounts get a confirmation so an extra zero or a joke doesn't distort the public total.
+  const amt = Math.max(0, Math.round(parseFloat($('pAmt').value.replace(/[^0-9.]/g, '')) || 0));
+  if (amt > PLEDGE_MAX) return say(m, `Thank you! For pledges over ${money(PLEDGE_MAX)}, please email fundraising@savekentshill.org so a member of the committee can speak with you personally. You can still sign with a smaller amount, or leave the amount blank.`, true);
+  if (amt >= 100000 && !confirm(`Please confirm your pledge amount: ${money(amt)}.\n\nThis is a statement of intent, not a charge. Click Cancel to change it.`)) return;
   const now = Date.now();
   const pledge = { name: name.slice(0, 100), rel: $('pRel').value, year: $('pYear').value.replace(/\D/g, '').slice(0, 4), town: $('pTown').value.trim().slice(0, 80), at: now,
     esig: { signature: sig.slice(0, 100), consent: true, consentText: PLEDGE_CONSENT, pledgeText: $('pledgeText').textContent.trim().slice(0, 2000), signedAt: new Date(now).toISOString() } };

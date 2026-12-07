@@ -67,7 +67,7 @@ service cloud.firestore {
       allow create, update: if isMe(uid)
         && request.resource.data.keys().hasOnly(['amount', 'at'])
         && request.resource.data.amount is int
-        && request.resource.data.amount >= 0 && request.resource.data.amount <= 100000000
+        && request.resource.data.amount >= 0 && request.resource.data.amount <= 10000000
         && request.resource.data.at is number;
       allow delete: if isAdmin();
     }
