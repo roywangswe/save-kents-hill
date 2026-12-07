@@ -24,16 +24,20 @@ service cloud.firestore {
     match /site/{docId} {
       allow read: if true;
       allow write: if isAdmin() && (docId == 'settings' || docId == 'stats');
-      // Anyone signing the pledge may move the public total, but only by exactly the change
-      // in their own private amount, saved in the same transaction (see totalOk below).
-      allow create: if docId == 'stats' && totalOk(0);
-      allow update: if docId == 'stats' && totalOk(resource.data.pledgeTotal);
+      // Anyone signing the pledge may move the public totals, but only by exactly the change
+      // in their own private amount, and the signature count only by +1 for a first-time signer,
+      // saved in the same transaction (see totalOk below).
+      allow create: if docId == 'stats' && totalOk(0, 0);
+      allow update: if docId == 'stats' && totalOk(resource.data.pledgeTotal, resource.data.get('signers', 0));
     }
     function amtPath() { return /databases/$(database)/documents/pledgeAmounts/$(request.auth.uid); }
-    function totalOk(base) {
+    function pledgePath() { return /databases/$(database)/documents/pledges/$(request.auth.uid); }
+    function totalOk(base, signers) {
       return signedIn()
-        && request.resource.data.keys().hasOnly(['pledgeTotal', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['pledgeTotal', 'signers', 'updatedAt'])
         && request.resource.data.updatedAt is number
+        && existsAfter(pledgePath())
+        && (!('signers' in request.resource.data) || request.resource.data.signers == signers + (exists(pledgePath()) ? 0 : 1))
         && existsAfter(amtPath())
         && ((!exists(amtPath()) && request.resource.data.pledgeTotal == base + getAfter(amtPath()).data.amount)
           || (exists(amtPath()) && request.resource.data.pledgeTotal == base + getAfter(amtPath()).data.amount - get(amtPath()).data.amount));

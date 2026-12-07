@@ -39,13 +39,14 @@ function renderWho() {
 }
 function renderPledges() {
   const total = +stats.pledgeTotal || 0;
-  const shown = Math.max(pledgeCount, recent.length), known = countKnown || recent.length > 0;
+  // The running count kept in site/stats is the main source; the count request and the listed names are fallbacks.
+  const shown = Math.max(+stats.signers || 0, pledgeCount, recent.length), known = 'signers' in stats || countKnown || recent.length > 0;
   $('pCount').textContent = $('heroCount').textContent = known ? shown.toLocaleString() : '…'; $('pTotal').textContent = money(total);
   const goal = +settings.goal || 0; $('goalWrap').hidden = !goal;
   if (goal) { $('goalBar').style.width = Math.min(100, total / goal * 100) + '%'; $('goalNote').textContent = money(total) + ' of ' + money(goal) + ' goal'; }
   $('signers').innerHTML = recent.length ? recent.slice(0, SHOWN).map(signerLi).join('') : '<li class="note">Be the first to sign.</li>';
-  const more = Math.max(pledgeCount, recent.length) > SHOWN;
-  $('allSBtn').hidden = !more; $('allSBtn').textContent = 'See all ' + pledgeCount.toLocaleString() + ' signers';
+  const more = shown > SHOWN;
+  $('allSBtn').hidden = !more; $('allSBtn').textContent = 'See all ' + shown.toLocaleString() + ' signers';
 }
 const SHOWN = 8, PAGE = 50;
 const signerLi = p => `<li><span><b>${esc(p.name)}</b>${p.year ? ' ’' + esc(String(p.year).slice(-2)) : ''}<br><small>${esc(p.rel || '')}${p.town ? ' · ' + esc(p.town) : ''}</small></span><small>${p.at ? new Date(p.at).toLocaleDateString() : ''}</small></li>`;
@@ -61,7 +62,7 @@ async function loadAllSigners(first) {
     $('allSList').insertAdjacentHTML('beforeend', s.docs.map(d => signerLi(d.data())).join(''));
     allCursor = s.docs[s.docs.length - 1] || allCursor;
     const shown = $('allSList').children.length;
-    more.hidden = s.docs.length < PAGE; $('allSNote').textContent = 'Showing ' + shown.toLocaleString() + ' of ' + Math.max(pledgeCount, shown).toLocaleString();
+    more.hidden = s.docs.length < PAGE; $('allSNote').textContent = 'Showing ' + shown.toLocaleString() + ' of ' + Math.max(+stats.signers || 0, pledgeCount, shown).toLocaleString();
   } catch { $('allSNote').textContent = 'Could not load the list. Please try again.'; }
   more.disabled = false;
 }
@@ -361,12 +362,14 @@ $('pledgeForm').onsubmit = async e => {
   // The database rules only accept a total that changes by exactly this person's own change in amount.
   const ok = await save($('pSubmit'), m, () => runTransaction(db, async tx => {
     const amtRef = doc(db, 'pledgeAmounts', user.uid), statsRef = doc(db, 'site', 'stats');
-    const [a, st] = [await tx.get(amtRef), await tx.get(statsRef)];
+    const pRef = doc(db, 'pledges', user.uid);
+    const [a, st, pd] = [await tx.get(amtRef), await tx.get(statsRef), await tx.get(pRef)];
     const old = a.exists() ? (a.data().amount || 0) : 0;
     const base = st.exists() ? (st.data().pledgeTotal || 0) : 0;
-    tx.set(doc(db, 'pledges', user.uid), pledge);
+    const signers = (st.exists() ? (st.data().signers || 0) : 0) + (pd.exists() ? 0 : 1);
+    tx.set(pRef, pledge);
     tx.set(amtRef, { amount: amt, at: now });
-    tx.set(statsRef, { pledgeTotal: base + amt - old, updatedAt: now });
+    tx.set(statsRef, { pledgeTotal: base + amt - old, signers, updatedAt: now });
   }), 'Thank you, ' + name + '. Your signature is on the pledge' + (amt ? ' with a pledge of ' + money(amt) : '') + '. Signing again from this device updates your entry.');
   if (ok && wasNew) refreshCount();
 };
@@ -497,11 +500,15 @@ function setAdmin(on) {
   fillSettings();
   adminUnsubs.push(onSnapshot(collection(db, 'signups'), s => { signups = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'submissions'), s => { queue = s.docs.map(d => ({ id: d.id, ...d.data() })); renderQueue(); }, () => {}));
-  adminUnsubs.push(onSnapshot(collection(db, 'pledges'), s => { allPledges = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
+  adminUnsubs.push(onSnapshot(collection(db, 'pledges'), s => {
+    allPledges = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg();
+    // Keeps the public signature count exact (it also corrects itself after deletions).
+    if (s.size !== (+stats.signers || 0)) setDoc(doc(db, 'site', 'stats'), { signers: s.size, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+  }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeAmounts'), s => {
     amounts = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg();
     const total = amounts.reduce((t, a) => t + (+a.amount || 0), 0);
-    if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now() }).catch(() => {});
+    if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now() }, { merge: true }).catch(() => {});
   }, () => {}));
 }
 async function prefill() {
