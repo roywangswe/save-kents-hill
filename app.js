@@ -210,7 +210,14 @@ $('copyMail').onclick = e => copy(mailText(), e.currentTarget);
 document.addEventListener('click', e => { const m = $('emailMenu'); if (m && !m.hidden && !e.target.closest('.emenu')) { m.hidden = true; $('emailBtn').setAttribute('aria-expanded', 'false'); } });
 document.addEventListener('keydown', e => { const m = $('emailMenu'); if (e.key === 'Escape' && m && !m.hidden) { m.hidden = true; $('emailBtn').setAttribute('aria-expanded', 'false'); $('emailBtn').focus(); } });
 $('copyPost').onclick = e => copy(postText(), e.currentTarget);
-$('copyLetter').onclick = e => copy(settings.letter || $('letterBody').innerText.replace(/^Dated December[^\n]*\n+/, ''), e.currentTarget);
+// Clean plain text for pasting into an email or document: date, title, paragraphs with a blank line
+// between them, and the requests numbered (innerText would drop the numbers).
+const letterPlain = () => [...$('letterBody').children].map(el => {
+  if (el.matches('.draftnote')) return el.textContent.replace(/^Dated\s+/, '');
+  if (el.matches('ol')) return [...el.children].map((li, i) => `${i + 1}. ${li.textContent.replace(/\s+/g, ' ').trim()}`).join('\n\n');
+  return el.innerText.replace(/[ \t]+\n/g, '\n').trim();
+}).filter(Boolean).join('\n\n');
+$('copyLetter').onclick = e => copy(settings.letter || letterPlain(), e.currentTarget);
 const step = d => { const c = $('car'), w = c.firstElementChild?.getBoundingClientRect().width || c.clientWidth; c.scrollBy({ left: d * (w + 16), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
 $('car').addEventListener('scroll', () => requestAnimationFrame(carPos), { passive: true }); addEventListener('resize', carPos);
 $('prevS').onclick = () => step(-1); $('nextS').onclick = () => step(1); $('moreS').onclick = () => loadStories(true);
