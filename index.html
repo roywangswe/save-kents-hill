@@ -196,7 +196,7 @@ nav.top a:hover{background:var(--blue2)}
       </div>
       <div class="row">
         <div class="f"><label for="pEmail">Email (optional, private)</label><input id="pEmail" type="email" autocomplete="email" inputmode="email" aria-describedby="pEmailHint"><small class="hint" id="pEmailHint">Only the organizing committee sees this. We’ll use it to send campaign updates.</small></div>
-        <div class="f"><label for="pAmt">Pledge amount in whole dollars (optional)</label><input id="pAmt" inputmode="numeric" placeholder="0"></div>
+        <div class="f"><label for="pAmt">Pledge amount in whole dollars (optional)</label><input id="pAmt" inputmode="decimal" placeholder="0" aria-describedby="pAmtPreview"><small class="count" id="pAmtPreview" aria-live="polite" style="text-align:left"></small></div>
       </div>
       <div class="f esig">
         <label for="pSig">Electronic signature: type your full name *</label>

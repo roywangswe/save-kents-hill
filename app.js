@@ -103,6 +103,27 @@ const photoCount = s => s.photoCount || (s.hasPhoto ? 1 : 0);
 const albumLink = s => /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? `<a class="albumbtn" href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">View the full album <span aria-hidden="true">↗</span></a>` : '';
 // Stories can be up to 10,000 characters (about 1,600 words). The count appears as people get close,
 // and nothing is ever cut off silently.
+// Reads a dollar amount the way people actually type it: "3000", "$3,000", "3,000.00", "3000,00",
+// "3.000,00", "3k", "1.5M". Cents are dropped. Returns NaN for anything it can't read confidently.
+function parseAmount(raw) {
+  let v = String(raw).trim().toLowerCase().replace(/[$\s]|usd|dollars?/g, '');
+  if (!v) return 0;
+  let mult = 1;
+  if (/[km]$/.test(v)) { mult = v.endsWith('k') ? 1e3 : 1e6; v = v.slice(0, -1); }
+  if (!/^[\d.,]+$/.test(v)) return NaN;
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(v)) v = v.replace(/\./g, '').replace(',', '.');      // 3.000,00
+  else if (/^\d[\d,]*,\d{1,2}$/.test(v) && !v.includes('.')) v = v.replace(/,(?=\d{3}(\D|,|$))/g, '').replace(/,(\d{1,2})$/, '.$1'); // 3000,00 or 3,000,00
+  else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(v) || /^\d+(\.\d+)?$/.test(v)) v = v.replace(/,/g, '');  // 3,000.00 or 3000.5
+  else return NaN;
+  const n = parseFloat(v) * mult;
+  return Number.isFinite(n) ? Math.floor(n + 1e-9) : NaN;
+}
+// Live check under the amount box, so a slip like an extra zero is caught before signing.
+function amountPreview() {
+  const n = parseAmount($('pAmt').value), el = $('pAmtPreview');
+  el.textContent = !$('pAmt').value.trim() ? '' : Number.isNaN(n) ? 'Please enter a number of dollars, for example 3000.' : n ? 'You are pledging ' + money(n) + (n >= LARGE ? ' (confirmed personally by our fundraising team)' : '') : '';
+  el.classList.toggle('over', Number.isNaN(n));
+}
 const STORY_MAX = 10000;
 const PLEDGE_MAX = 10000000;
 // Pledges of $25,000 or more are confirmed personally before they join the public total.
@@ -113,6 +134,7 @@ function storyCount() {
   c.classList.toggle('over', n > STORY_MAX);
 }
 $('sBody').addEventListener('input', storyCount);
+$('pAmt').addEventListener('input', amountPreview);
 // Adds "Read the full story" under any clamped text that is actually cut off.
 function fitClamps(root) {
   root.querySelectorAll('p.clamp').forEach(p => {
@@ -375,7 +397,8 @@ $('pledgeForm').onsubmit = async e => {
   // amounts get a confirmation so an extra zero or a joke doesn't distort the public total.
   const email = $('pEmail').value.trim();
   if (email && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) return say(m, 'Please check your email address, or leave it blank.', true);
-  const amt = Math.max(0, Math.round(parseFloat($('pAmt').value.replace(/[^0-9.]/g, '')) || 0));
+  const amt = parseAmount($('pAmt').value);
+  if (Number.isNaN(amt)) return say(m, 'Please enter the pledge amount as a number of dollars, for example 3000, or leave it blank.', true);
   if (amt > PLEDGE_MAX) return say(m, `Thank you! For pledges over ${money(PLEDGE_MAX)}, please email fundraising@savekentshill.org so a member of the committee can speak with you personally. You can still sign with a smaller amount, or leave the amount blank.`, true);
   if (amt >= LARGE && !email) return say(m, `For pledges of ${money(LARGE)} or more, please add your email so a member of our fundraising team can confirm it with you personally.`, true);
   if (amt >= LARGE && !confirm(`Please confirm your pledge amount: ${money(amt)}.\n\nThis is a statement of intent, not a charge. Pledges of ${money(LARGE)} or more are confirmed personally by our fundraising team before they're added to the public total.\n\nClick Cancel to change it.`)) return;
