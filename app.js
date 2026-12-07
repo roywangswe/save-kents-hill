@@ -54,11 +54,19 @@ async function loadPhoto(fig) {
 const photoCount = s => s.photoCount || (s.hasPhoto ? 1 : 0);
 const albumLink = s => /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? `<a class="albumbtn" href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">View the full album <span aria-hidden="true">↗</span></a>` : '';
 function renderStories() {
-  $('sCount').textContent = stories.length ? stories.length + (stories.length === 1 ? ' story' : ' stories') + (lastStory ? ' so far' : '') : '';
   $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><div class="stage"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></div></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${albumLink(s)}${isAdmin ? `<div class="orgonly"><span>Organizer:</span><button type="button" class="del" data-del="${esc(s.id)}">Delete this story</button></div>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
   $('car').querySelectorAll('[data-photo]').forEach(i => io.observe(i));
   $('moreS').style.display = lastStory ? '' : 'none';
   $('prevS').style.display = $('nextS').style.display = stories.length > 1 ? '' : 'none';
+  carPos();
+}
+// "Story 2 of 5" under the slideshow, and Prev/Next greyed out at the ends.
+function carPos() {
+  const c = $('car'), n = stories.length;
+  if (!n) { $('sCount').textContent = ''; return; }
+  const w = (c.firstElementChild?.getBoundingClientRect().width || c.clientWidth) + 16, i = Math.min(n - 1, Math.round(c.scrollLeft / w));
+  $('sCount').textContent = n === 1 ? '1 story' : `Story ${i + 1} of ${n}${lastStory ? '+' : ''}`;
+  $('prevS').disabled = i === 0; $('nextS').disabled = i === n - 1;
 }
 async function loadStories(more) {
   if (more && !lastStory) return;
@@ -165,6 +173,7 @@ document.addEventListener('keydown', e => { const m = $('emailMenu'); if (e.key 
 $('copyPost').onclick = e => copy(postText(), e.currentTarget);
 $('copyLetter').onclick = e => copy(settings.letter || $('letterBody').innerText.replace(/^Dated December[^\n]*\n+/, ''), e.currentTarget);
 const step = d => { const c = $('car'), w = c.firstElementChild?.getBoundingClientRect().width || c.clientWidth; c.scrollBy({ left: d * (w + 16), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+$('car').addEventListener('scroll', () => requestAnimationFrame(carPos), { passive: true }); addEventListener('resize', carPos);
 $('prevS').onclick = () => step(-1); $('nextS').onclick = () => step(1); $('moreS').onclick = () => loadStories(true);
 $('car').addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
 
