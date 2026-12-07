@@ -154,7 +154,9 @@ nav.top a:hover{background:var(--blue2)}
 
 <style>
 #help{background:var(--blue2)}
-.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:6px 0 16px}
+/* Columns read top to bottom, so the A–Z list runs down each column like an index. */
+.areas{columns:3 210px;column-gap:8px;margin:6px 0 16px}
+.areas label{break-inside:avoid;margin:0 0 8px!important}
 .areas label{display:flex;align-items:center;gap:10px;font-weight:500;background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer;margin:0}
 .areas input{width:20px;height:20px;min-height:0;accent-color:var(--accent);flex:none}
 .areas label:has(input:checked){border-color:var(--accent)}
