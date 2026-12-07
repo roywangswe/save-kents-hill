@@ -82,7 +82,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Stories waiting for review: up to 5 per visitor (IDs <uid>_1 … <uid>_5), each with up to 3 photos. Never public.
+    // Stories waiting for review: up to 5 per visitor (IDs <uid>_1 … <uid>_5), each with up to 5 photos. Never public.
     function photoOk(p, i) {
       return p.size() <= i || (p[i] is string && p[i].size() <= 350000 && p[i].matches('^data:image/(jpeg|png|webp);base64,.*'));
     }
