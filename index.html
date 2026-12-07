@@ -296,7 +296,9 @@ nav.top a:hover{background:var(--blue2)}
 .tile .x:hover{background:rgba(0,0,0,.85)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .del{background:none;border:0;color:var(--red);font-weight:700;cursor:pointer;padding:8px 0;min-height:36px}
-@media(max-width:640px){.slide{grid-template-columns:minmax(0,1fr)}}
+/* Phones: photo on top at a fixed 4:3, text below. Each card keeps its own height instead of
+   stretching to the tallest story, which made photos sit in a tall blurred box. */
+@media(max-width:640px){.slide{grid-template-columns:minmax(0,1fr);align-content:start;align-self:flex-start}.slide .stage{flex:none}}
 </style>
 <section class="band" id="stories"><div class="wrap">
   <h2>Stories &amp; photos from the Hill</h2>
