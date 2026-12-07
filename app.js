@@ -67,6 +67,8 @@ $('allSBtn').onclick = () => { const d = $('allS'); d.showModal ? d.showModal() 
 $('allSMore').onclick = () => loadAllSigners(false);
 $('allS').querySelector('.x').onclick = () => $('allS').close();
 $('allS').addEventListener('click', e => { if (e.target === $('allS')) $('allS').close(); });
+// iPhone fallback: a drag on the pop-up's title or footer would otherwise move the page behind it.
+$('allS').addEventListener('touchmove', e => { if (!e.target.closest('#allSList')) e.preventDefault(); }, { passive: false });
 async function refreshCount() { try { pledgeCount = (await getCountFromServer(collection(db, 'pledges'))).data().count; renderPledges(); } catch (e) { console.warn(e); } }
 
 const io = new IntersectionObserver(entries => { for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); loadPhoto(en.target); } }, { root: null, rootMargin: '200px' });
