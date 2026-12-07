@@ -77,11 +77,21 @@ const mailText = () => `Subject: Kents Hill is closing. Help us save it.\n\nHi,\
 const postText = () => `Kents Hill School is set to close June 30, 2027. We’re organizing to save it. Sign the pledge, offer your skills and share your Kents Hill story: ${shareUrl()} #SaveKentsHill`;
 function renderShare() {
   const u = shareUrl(), e = encodeURIComponent;
-  $('mailText').textContent = mailText();
-  const links = [['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + e(u)], ['X / Twitter', 'https://twitter.com/intent/tweet?text=' + e(postText())], ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + e(u)], ['Email', 'mailto:?subject=' + e('Help save Kents Hill School') + '&body=' + e(mailText().replace(/^Subject:.*\n\n/, ''))]];
-  $('sbtns').innerHTML = links.map(([n, h]) => `<a class="btn${n === 'Facebook' ? '' : ' alt'}" href="${esc(h)}" ${n === 'Email' ? '' : 'target="_blank" rel="noopener"'}>${n}</a>`).join('') + '<button class="btn alt" id="copyLink">Copy link</button>';
+  const subj = 'Kents Hill is closing. Help us save it.', body = mailText().replace(/^Subject:.*\n\n/, '');
+  $('mailText').textContent = mailText(); $('postText').textContent = postText();
+  const social = [['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + e(u)], ['X / Twitter', 'https://twitter.com/intent/tweet?text=' + e(postText())], ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + e(u)]];
+  // Email opens a menu: a plain mailto link does nothing for people who use webmail with no mail app set up.
+  const mail = [['Gmail', 'https://mail.google.com/mail/?view=cm&fs=1&su=' + e(subj) + '&body=' + e(body)], ['Outlook', 'https://outlook.live.com/mail/0/deeplink/compose?subject=' + e(subj) + '&body=' + e(body)], ['Yahoo Mail', 'https://compose.mail.yahoo.com/?subject=' + e(subj) + '&body=' + e(body)], ['Mail app on this device', 'mailto:?subject=' + e(subj) + '&body=' + e(body)]];
+  $('sbtns').innerHTML = social.map(([n, h]) => `<a class="btn${n === 'Facebook' ? '' : ' alt'}" href="${esc(h)}" target="_blank" rel="noopener">${n}</a>`).join('')
+    + `<div class="emenu"><button type="button" class="btn alt" id="emailBtn" aria-haspopup="true" aria-expanded="false" aria-controls="emailMenu">Email ▾</button><div class="menu" id="emailMenu" hidden>${mail.map(([n, h]) => `<a href="${esc(h)}"${h.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener"'}>${n}</a>`).join('')}<hr><button type="button" id="emailCopy">Copy the email text</button></div></div>`
+    + '<button class="btn alt" id="copyLink">Copy link</button>';
   $('shareNote').textContent = 'Link: ' + u;
   $('copyLink').onclick = ev => copy(u, ev.currentTarget);
+  const menu = $('emailMenu'), btn = $('emailBtn');
+  const setOpen = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('a').focus(); };
+  btn.onclick = () => setOpen(menu.hidden);
+  menu.addEventListener('click', ev => { if (ev.target.closest('a')) setOpen(false); });
+  $('emailCopy').onclick = ev => { copy(mailText(), ev.currentTarget); setTimeout(() => setOpen(false), 900); };
   const ce = settings.email && /^[^\s<>@]+@[^\s<>@]+$/.test(settings.email) ? settings.email : '';
   $('contact').innerHTML = ce ? `Email the organizing committee at <a href="mailto:${esc(ce)}">${esc(ce)}</a>.` : 'Organizer contact details will be posted soon.';
 }
@@ -131,6 +141,8 @@ $('csvP').onclick = async e => {
   } catch { btn.textContent = 'Could not load pledges'; }
 };
 $('copyMail').onclick = e => copy(mailText(), e.currentTarget);
+document.addEventListener('click', e => { const m = $('emailMenu'); if (m && !m.hidden && !e.target.closest('.emenu')) { m.hidden = true; $('emailBtn').setAttribute('aria-expanded', 'false'); } });
+document.addEventListener('keydown', e => { const m = $('emailMenu'); if (e.key === 'Escape' && m && !m.hidden) { m.hidden = true; $('emailBtn').setAttribute('aria-expanded', 'false'); $('emailBtn').focus(); } });
 $('copyPost').onclick = e => copy(postText(), e.currentTarget);
 $('copyLetter').onclick = e => copy(settings.letter || $('letterBody').innerText.replace(/^Dated December[^\n]*\n+/, ''), e.currentTarget);
 const step = d => { const c = $('car'), w = c.firstElementChild?.getBoundingClientRect().width || c.clientWidth; c.scrollBy({ left: d * (w + 16), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
