@@ -361,6 +361,29 @@ $('setForm').onsubmit = async e => {
   await save($('cSave'), $('cMsg'), () => setDoc(doc(db, 'site', 'settings'), d), 'Settings saved.');
 };
 
+/* ---------- full backup (free plan has no automatic backups) ---------- */
+// Everything an organizer can read, as one JSON file. Keep it somewhere private: it holds contact details.
+const BACKUP_KEY = 'skh-last-backup';
+function backupNote() {
+  let last = null; try { last = localStorage.getItem(BACKUP_KEY); } catch {}
+  const days = last ? Math.floor((Date.now() - +last) / 864e5) : null;
+  $('backupNote').textContent = last ? `Last backup from this browser: ${new Date(+last).toLocaleDateString()}${days >= 7 ? ', over a week ago. Please download a new one.' : '.'}` : 'No backup downloaded from this browser yet. The free database plan has no automatic backups, so download one each week and keep it somewhere private.';
+}
+$('backupBtn').onclick = async e => {
+  const btn = e.currentTarget, label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
+  try {
+    const out = { exportedAt: new Date().toISOString(), site: 'savekentshill.org' };
+    for (const c of ['pledges', 'pledgeAmounts', 'signups', 'submissions', 'stories', 'photos', 'site'])
+      out[c] = Object.fromEntries((await getDocs(collection(db, c))).docs.map(d => [d.id, d.data()]));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `save-kents-hill-backup-${new Date().toISOString().slice(0, 10)}.json` });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    try { localStorage.setItem(BACKUP_KEY, String(Date.now())); } catch {}
+    backupNote(); btn.textContent = 'Downloaded';
+  } catch (err) { console.warn(err); btn.textContent = 'Backup failed. Try again'; }
+  setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2500);
+};
+
 /* ---------- organizer actions ---------- */
 $('queue').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !isAdmin) return; const id = b.dataset.ok || b.dataset.no; const s = queue.find(q => q.id === id); if (!s) return;
@@ -427,7 +450,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
 function fillSettings() { if (document.activeElement?.closest('#setForm')) return; $('cEmail').value = settings.email || ''; $('cUrl').value = settings.url || ''; $('cGoal').value = settings.goal || ''; $('cLetter').value = settings.letter || ''; $('cFacebook').value = settings.facebook || ''; $('cCommittee').value = settings.committee || ''; }
 function setAdmin(on) {
   if (on === isAdmin) return; isAdmin = on;
-  $('organizers').hidden = !on; $('navOrg').hidden = !on;
+  $('organizers').hidden = !on; $('navOrg').hidden = !on; if (on) backupNote();
   while (adminUnsubs.length) adminUnsubs.pop()();
   renderStories();
   if (!on) return;

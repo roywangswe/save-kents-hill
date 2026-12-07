@@ -399,7 +399,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 <section class="band" id="organizers" hidden><div class="wrap">
   <h2>Organizer tools</h2>
   <p class="lede">Only signed-in organizers see this section. Volunteer details and individual pledge amounts are private to organizers.</p>
-  <div class="orgbar"><button type="button" class="btn alt" id="setToggle" aria-expanded="false" aria-controls="setPanel">⚙ Site settings</button><button type="button" class="btn alt" id="signOut">Sign out</button></div>
+  <div class="orgbar"><button type="button" class="btn alt" id="setToggle" aria-expanded="false" aria-controls="setPanel">⚙ Site settings</button><button type="button" class="btn alt" id="backupBtn" title="Downloads everything in the database (pledges with amounts, volunteers, stories, photos and settings) as one file">⤓ Download backup</button><button type="button" class="btn alt" id="signOut">Sign out</button></div>
   <div class="setpanel" id="setPanel" hidden>
     <h3>Site settings</h3>
     <form id="setForm" novalidate>
@@ -412,6 +412,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
       <button class="btn" id="cSave">Save settings</button><div class="msg" id="cMsg" role="status"></div>
     </form>
   </div>
+  <p class="note" id="backupNote" style="margin:-4px 0 18px"></p>
   <h3>Stories waiting for review <span class="note" id="qCount"></span></h3>
   <p class="note" style="margin-top:0">Nothing below is public until you approve it. Rejecting deletes the submission permanently.</p>
   <div class="queue" id="queue"><div class="empty">No stories waiting for review.</div></div>
