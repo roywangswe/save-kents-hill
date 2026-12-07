@@ -40,10 +40,13 @@ async function loadPhoto(fig) {
   try {
     if (!photoCache.has(id)) { const s = await getDoc(doc(db, 'photos', id)); const d = s.exists() ? s.data() : {}; photoCache.set(id, (Array.isArray(d.list) ? d.list : d.data ? [d.data] : []).filter(okImg)); }
     const list = photoCache.get(id); if (!list.length) { fig.remove(); return; }
-    const main = fig.querySelector('img'); main.src = list[0];
+    const main = fig.querySelector('.stage>img'), stage = main.parentElement;
+    // A blurred, dimmed copy of the photo fills the space beside it, instead of flat bars.
+    const show = src => { main.src = src; stage.style.setProperty('--ph', 'url("' + src + '")'); };
+    show(list[0]);
     if (list.length > 1) {
       const strip = document.createElement('div'); strip.className = 'thumbs';
-      list.forEach((src, i) => { const t = document.createElement('button'); t.type = 'button'; t.className = 'thumb' + (i ? '' : ' on'); t.setAttribute('aria-label', 'Show photo ' + (i + 1) + ' of ' + list.length); const im = document.createElement('img'); im.src = src; im.alt = ''; t.appendChild(im); t.onclick = () => { main.src = src; strip.querySelectorAll('.thumb').forEach(x => x.classList.toggle('on', x === t)); }; strip.appendChild(t); });
+      list.forEach((src, i) => { const t = document.createElement('button'); t.type = 'button'; t.className = 'thumb' + (i ? '' : ' on'); t.setAttribute('aria-label', 'Show photo ' + (i + 1) + ' of ' + list.length); const im = document.createElement('img'); im.src = src; im.alt = ''; t.appendChild(im); t.onclick = () => { show(src); strip.querySelectorAll('.thumb').forEach(x => x.classList.toggle('on', x === t)); }; strip.appendChild(t); });
       fig.appendChild(strip);
     }
   } catch (e) { fig.remove(); }
@@ -52,7 +55,7 @@ const photoCount = s => s.photoCount || (s.hasPhoto ? 1 : 0);
 const albumLink = s => /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? `<a class="albumbtn" href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">View the full album <span aria-hidden="true">↗</span></a>` : '';
 function renderStories() {
   $('sCount').textContent = stories.length ? stories.length + (stories.length === 1 ? ' story' : ' stories') + (lastStory ? ' so far' : '') : '';
-  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${albumLink(s)}${isAdmin ? `<div class="orgonly"><span>Organizer:</span><button type="button" class="del" data-del="${esc(s.id)}">Delete this story</button></div>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
+  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><div class="stage"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></div></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${albumLink(s)}${isAdmin ? `<div class="orgonly"><span>Organizer:</span><button type="button" class="del" data-del="${esc(s.id)}">Delete this story</button></div>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
   $('car').querySelectorAll('[data-photo]').forEach(i => io.observe(i));
   $('moreS').style.display = lastStory ? '' : 'none';
   $('prevS').style.display = $('nextS').style.display = stories.length > 1 ? '' : 'none';
@@ -135,7 +138,7 @@ $('plRows').addEventListener('click', async e => {
 function zoom(src) { if (!src) return; const lb = $('lb'); lb.querySelector('img').src = src; if (lb.showModal) lb.showModal(); else lb.setAttribute('open', ''); }
 $('lb').addEventListener('click', e => { if (e.target.closest('.x') || e.target === $('lb')) $('lb').close(); });
 $('queue').addEventListener('click', e => { const z = e.target.closest('[data-zoom]'); if (z) zoom(z.querySelector('img').src); });
-$('car').addEventListener('click', e => { if (e.target.matches('.pics>img')) zoom(e.target.src); });
+$('car').addEventListener('click', e => { if (e.target.matches('.stage>img')) zoom(e.target.src); });
 const subPhotos = s => (Array.isArray(s.photos) ? s.photos : s.photo ? [s.photo] : []).filter(okImg);
 function renderQueue() {
   const list = [...queue].sort((a, b) => (a.at || 0) - (b.at || 0));
