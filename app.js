@@ -290,7 +290,8 @@ function blockedMsg(fields) {
 }
 
 /* ---------- photo downscale (kept small: photos live in the free database) ---------- */
-const MAX_PHOTOS = 3, MAX_WAITING = 5;
+// 5 photos × at most 160,000 characters each stays well inside Firestore's 1 MB per-document limit.
+const MAX_PHOTOS = 5, MAX_WAITING = 5;
 // Accepts "photos.app.goo.gl/abc", "www…" or "http(s)://…"; returns an https link, '' for blank, or null if it isn't a web address.
 function fixLink(v) {
   v = v.trim(); if (!v) return '';
