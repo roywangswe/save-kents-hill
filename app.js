@@ -51,6 +51,7 @@ const signerLi = p => `<li><span><b>${esc(p.name)}</b>${p.year ? ' ’' + esc(St
 let allCursor = null;
 async function loadAllSigners(first) {
   const more = $('allSMore'); more.disabled = true;
+  if (first) { $('allSList').innerHTML = '<li class="note">Loading signers…</li>'; $('allSNote').textContent = ''; allCursor = null; }
   try {
     const base = [collection(db, 'pledges'), orderBy('at', 'desc')];
     const s = await getDocs(first || !allCursor ? query(...base, limit(PAGE)) : query(...base, startAfter(allCursor), limit(PAGE)));
