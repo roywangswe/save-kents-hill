@@ -223,8 +223,9 @@ function syncTotal() {
 }
 function renderOrg() {
   const amt = new Map(amounts.map(a => [a.id, a.amount])), em = new Map(contacts.map(c => [c.id, c.email]));
-  const amtCell = p => { const v = amt.get(p.id); if (!v) return '—'; if (v < LARGE) return money(v);
-    return confirmed[p.id] === v ? money(v) + '<br><span class="ok">✓ Confirmed</span>' : money(v) + `<br><span class="warn">Awaiting confirmation</span><br><button type="button" class="btn alt sm" data-cfm="${esc(p.id)}">Confirm</button>`; };
+  const editBtn = p => `<button type="button" class="linkbtn" data-edamt="${esc(p.id)}">Edit</button>`;
+  const amtCell = p => { const v = amt.get(p.id); if (!v) return '— ' + editBtn(p); if (v < LARGE) return money(v) + ' ' + editBtn(p);
+    return confirmed[p.id] === v ? money(v) + ' ' + editBtn(p) + '<br><span class="ok">✓ Confirmed</span>' : money(v) + ' ' + editBtn(p) + `<br><span class="warn">Awaiting confirmation</span><br><button type="button" class="btn alt sm" data-cfm="${esc(p.id)}">Confirm</button>`; };
   const waiting = allPledges.filter(p => (amt.get(p.id) || 0) >= LARGE && confirmed[p.id] !== amt.get(p.id)).length;
   $('vCount').textContent = signups.length ? '(' + signups.length + ')' : '';
   $('vRows').innerHTML = signups.length ? [...signups].sort((a, b) => (b.at || 0) - (a.at || 0)).map(s => `<tr><td><b>${esc(s.name)}</b><br><span class="note">${esc(s.rel || '')}${s.year ? ' ’' + esc(String(s.year).slice(-2)) : ''}${s.job ? ' · ' + esc(s.job) : ''}</span></td><td>${esc(s.email)}${s.phone ? '<br>' + esc(s.phone) : ''}</td><td>${esc((s.areas || []).join(', '))}${s.note ? '<br><span class="note">' + esc(s.note) + '</span>' : ''}</td><td>${esc(s.gift || '—')}<br><span class="note">${esc(s.hours || '')}</span></td><td><button class="rm" data-rmv="${esc(s.id)}" aria-label="Remove ${esc(s.name)}’s sign-up" title="Remove">×</button></td></tr>`).join('') : '<tr><td colspan="5" class="note">No sign-ups yet.</td></tr>';
@@ -239,6 +240,23 @@ $('vRows').addEventListener('click', async e => {
   b.disabled = true; try { await deleteDoc(doc(db, 'signups', s.id)); } catch (err) { console.warn(err); b.disabled = false; alert('Could not delete. Please try again.'); }
 });
 $('plRows').addEventListener('click', async e => {
+  // Organizers can correct an amount (a typo, or the figure agreed with the donor). An amount set by an
+  // organizer counts as confirmed, so large ones join the public total straight away.
+  const ed = e.target.closest('[data-edamt]');
+  if (ed && isAdmin) {
+    const p = allPledges.find(x => x.id === ed.dataset.edamt), cur = amounts.find(x => x.id === ed.dataset.edamt); if (!p) return;
+    const raw = prompt(`New pledge amount for ${p.name}, in whole dollars (0 for none):`, cur?.amount ? String(cur.amount) : ''); if (raw === null) return;
+    const v = parseAmount(raw);
+    if (Number.isNaN(v) || v > PLEDGE_MAX) { alert(`Please enter a number of dollars up to ${money(PLEDGE_MAX)}.`); return; }
+    if (v >= LARGE && !confirm(`Set ${p.name}’s pledge to ${money(v)} and mark it confirmed?\n\nIt will be added to the public total.`)) return;
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'pledgeAmounts', p.id), { amount: v, at: cur?.at || Date.now(), editedAt: Date.now() });
+      if (v >= LARGE) batch.set(doc(db, 'confirmed', p.id), { amount: v, at: Date.now() }); else batch.delete(doc(db, 'confirmed', p.id));
+      await batch.commit();
+    } catch (err) { console.warn(err); alert('Could not save the new amount. Please try again.'); }
+    return;
+  }
   const c = e.target.closest('[data-cfm]');
   if (c && isAdmin) {
     const p = allPledges.find(x => x.id === c.dataset.cfm), v = amounts.find(x => x.id === c.dataset.cfm)?.amount; if (!p || !v) return;

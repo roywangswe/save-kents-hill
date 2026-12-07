@@ -73,6 +73,11 @@ service cloud.firestore {
         && request.resource.data.amount is int
         && request.resource.data.amount >= 0 && request.resource.data.amount <= 10000000
         && request.resource.data.at is number;
+      // Organizers may correct an amount (a typo, or the figure agreed with the donor).
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['amount', 'at', 'editedAt'])
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 0 && request.resource.data.amount <= 10000000;
       allow delete: if isAdmin();
     }
 
