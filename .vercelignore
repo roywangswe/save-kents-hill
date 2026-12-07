@@ -1,2 +1,5 @@
 README.md
 setup/
+tests/
+firebase.json
+.claude/

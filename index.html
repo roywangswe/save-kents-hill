@@ -7,6 +7,15 @@
 <meta property="og:title" content="Save Kents Hill">
 <meta property="og:description" content="Kents Hill School is set to close June 30, 2027. Help us save it: sign the pledge, offer your skills, share your story.">
 <meta property="og:type" content="website">
+<!-- Preview image for Facebook, LinkedIn, X, iMessage, Slack. Must be a full https:// address. -->
+<meta property="og:image" content="https://save-kents-hill-preview.vercel.app/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Save Kents Hill: sign the pledge, offer your skills, share your story. Watercolor of the school's stone hall and bell tower.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12355b">
+<link rel="icon" href="brand/save-kents-hill-logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/save-kents-hill-logo.png">
 <title>Save Kents Hill</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -16,7 +25,10 @@
    PICTURE: a watercolor of the hall and its bell tower, set like a print pinned to the board.
    COLOUR+TYPE: deep lake blue, clean white, one brick-red accent; Archivo 800 heads, Source Sans body.
    LAYOUT: hero scene, sticky nav, then pledge / help / stories / letter / share bands. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1826);--ink:light-dark(#0f1c2b,#eef3f8);--mute:light-dark(#4b5b6c,#a9b7c6);--blue:light-dark(#12355b,#0f2a48);--blue2:light-dark(#e8eff7,#13263b);--red:#b8322a;--line:light-dark(#d5dee8,#264059);--card:light-dark(#fff,#112236)}
+/* Light colors first, dark colors in a media query (works on older iPhones, unlike light-dark()). */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#0f1c2b;--mute:#4b5b6c;--blue:#12355b;--blue2:#e8eff7;--red:#b8322a;--line:#d5dee8;--card:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1826;--ink:#eef3f8;--mute:#a9b7c6;--blue:#0f2a48;--blue2:#13263b;--line:#264059;--card:#112236}}
+:root[data-theme=dark]{--bg:#0c1826;--ink:#eef3f8;--mute:#a9b7c6;--blue:#0f2a48;--blue2:#13263b;--line:#264059;--card:#112236}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
@@ -162,8 +174,8 @@ nav.top a:hover{background:var(--blue2)}
       <div class="f"><label for="hYear">Class year (if any)</label><input id="hYear" inputmode="numeric"></div>
       <div class="f"><label for="hJob">Profession or employer</label><input id="hJob" autocomplete="organization-title"></div>
     </div>
-    <label>Areas where you can contribute</label>
-    <div class="areas" id="areas"></div>
+    <label id="areasLbl">Areas where you can contribute</label>
+    <div class="areas" id="areas" role="group" aria-labelledby="areasLbl"></div>
     <div class="row">
       <div class="f"><label for="hGift">Possible financial gift</label><select id="hGift"><option value="">Prefer not to say yet</option><option>Under $500</option><option>$500 – $2,500</option><option>$2,500 – $10,000</option><option>$10,000 – $50,000</option><option>$50,000 – $250,000</option><option>$250,000+</option></select></div>
       <div class="f"><label for="hHours">Time available</label><select id="hHours"><option value="">Not sure yet</option><option>A few hours total</option><option>1–3 hours a week</option><option>4–10 hours a week</option><option>10+ hours a week</option></select></div>
@@ -223,11 +235,14 @@ nav.top a:hover{background:var(--blue2)}
 <style>
 #letter{background:var(--blue);color:#fff}
 #letter .lede{color:#c9d7e6}
-.paper{background:light-dark(#fdfcf9,#18293f);color:light-dark(#1a1a1a,#e3eaf3);border:1px solid light-dark(transparent,#2c4462);max-width:780px;padding:clamp(24px,5vw,56px);border-radius:6px;box-shadow:0 18px 40px light-dark(#0005,#0003);font-size:17px;line-height:1.65}
+/* Letter colors: light first, dark below (same approach as :root, for older iPhones). */
+.paper{--pbg:#fdfcf9;--pink:#1a1a1a;--pline:transparent;--pshadow:#0005;--nbg:#fff4d6;--nink:#5a4300;--emute:#666;--eline:#ccc;background:var(--pbg);color:var(--pink);border:1px solid var(--pline);max-width:780px;padding:clamp(24px,5vw,56px);border-radius:6px;box-shadow:0 18px 40px var(--pshadow);font-size:17px;line-height:1.65}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}}
+:root[data-theme=dark] .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}
 .paper p{margin:0 0 1em;white-space:pre-wrap}
 .paper h3{font-size:22px;margin:0 0 .8em}.paper .asks{margin:0 0 1em;padding-left:1.4em}.paper .asks li{margin:0 0 .6em}
-.paper .draftnote{display:inline-block;background:light-dark(#fff4d6,#24374f);color:light-dark(#5a4300,#c4d2e2);font-size:14px;padding:4px 10px;border-radius:4px}
-.paper .empty{color:light-dark(#666,#a9b7c6);border-color:light-dark(#ccc,#2c4462)}
+.paper .draftnote{display:inline-block;background:var(--nbg);color:var(--nink);font-size:14px;padding:4px 10px;border-radius:4px}
+.paper .empty{color:var(--emute);border-color:var(--eline)}
 #letter .btn.alt{color:#fff;border-color:#ffffff66}
 </style>
 <section class="band" id="letter"><div class="wrap">

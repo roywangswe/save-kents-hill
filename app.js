@@ -2,8 +2,8 @@
 // Security is enforced by firestore.rules, not by this file.
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch, runTransaction, where, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch, runTransaction, where, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -129,7 +129,8 @@ function renderQueue() {
 }
 
 /* ---------- static buttons ---------- */
-const csv = (rows, cols) => [cols.join(',')].concat(rows.map(r => cols.map(c => { let v = r[c]; if (Array.isArray(v)) v = v.join('; '); if (c === 'at' && v) v = new Date(v).toLocaleString(); return '"' + String(v ?? '').replace(/"/g, '""') + '"'; }).join(','))).join('\n');
+// Visitors type these values, so a cell starting with = + - @ is prefixed with ' to stop a spreadsheet running it as a formula.
+const csv = (rows, cols) => [cols.join(',')].concat(rows.map(r => cols.map(c => { let v = r[c]; if (Array.isArray(v)) v = v.join('; '); if (c === 'at' && v) v = new Date(v).toLocaleString(); v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }).join(','))).join('\n');
 $('csvV').onclick = e => copy(csv(signups, ['name', 'email', 'phone', 'rel', 'year', 'job', 'areas', 'gift', 'hours', 'note', 'at']), e.currentTarget);
 $('csvP').onclick = async e => {
   const btn = e.currentTarget; btn.textContent = 'Preparing…';
@@ -308,6 +309,11 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
   status('Preview only: the pledge, sign-up and story forms are not live yet.');
 } else {
   app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
+  // Test mode for developers: http://localhost:<port>/?emulator uses the local Firebase emulators (see tests/README.md), never the real data.
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emulator')) {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    status('Test mode: using the local test database, not the real one.');
+  }
   const slow = setTimeout(() => status('Still connecting to the campaign data…'), 10000);
   const done = () => { clearTimeout(slow); if ($('status').textContent.startsWith('Still')) status(''); };
 
