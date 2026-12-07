@@ -180,15 +180,32 @@ const WEAK = ['shit', 'cunt', 'slut', 'wank', 'twat', 'porn'];
 const WEAK_RE = new RegExp('^(' + WEAK.join('|') + ')(s|es|y|ty|ed|ted|er|ers|ter|ters|ing|ings|ting|o|os|ography|ographic|head|heads|hole|holes|face|bag|bags)?$');
 const EXACT = ['ass', 'arse', 'cock', 'tits', 'tit', 'piss', 'fag', 'faggot', 'nigger', 'nigga', 'niggaz', 'nude', 'nudes', 'boobs', 'kkk', 'retard', 'retarded', 'kike', 'spic', 'chink', 'penis', 'vagina'];
 const LEET = { '0': 'o', '1': 'i', '!': 'i', '|': 'i', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '8': 'b', '+': 't' };
+// Returns the word (or short phrase) that was caught, so the visitor can see what to change, or '' if the text is fine.
 function blocked(text) {
-  // Digits are read as letters only inside words ("a55"), never in plain numbers ("Room 455", "1955").
-  const t = String(text).toLowerCase().split(/\s+/).map(w => /[a-z]/.test(w) ? w.replace(/[01!|3458@$7+]/g, c => LEET[c]) : w).join(' ');
-  const tokens = t.split(/\s+/).map(w => w.replace(/[^a-z]/g, '')).filter(Boolean);
-  if (tokens.some(w => EXACT.includes(w) || EXACT.includes(w.replace(/s$/, '')) || WEAK_RE.test(w))) return true;
-  if (STEMS.some(s => tokens.some(w => !ALLOW_RE.test(w) && w.includes(s)))) return true;
-  const spaced = t.replace(/(\b[a-z]\b[\s.\-_*]*){3,}/g, m => ' ' + m.replace(/[^a-z]/g, '') + ' ');
-  if (spaced !== t && STEMS.concat(EXACT, WEAK).some(s => spaced.split(/\s+/).includes(s))) return true;
-  return /https?:\/\/|www\./.test(t) && /\b(click|free|win|buy|deal|promo|bonus)\b/.test(t);
+  const raw = String(text);
+  for (const orig of raw.split(/\s+/)) {
+    // Digits are read as letters only inside words ("a55"), never in plain numbers ("Room 455", "1955").
+    const lw = orig.toLowerCase(), w = (/[a-z]/.test(lw) ? lw.replace(/[01!|3458@$7+]/g, c => LEET[c]) : lw).replace(/[^a-z]/g, '');
+    if (!w) continue;
+    if (EXACT.includes(w) || EXACT.includes(w.replace(/s$/, '')) || WEAK_RE.test(w) || (!ALLOW_RE.test(w) && STEMS.some(s => w.includes(s)))) return orig.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || orig;
+  }
+  const t = raw.toLowerCase().split(/\s+/).map(w => /[a-z]/.test(w) ? w.replace(/[01!|3458@$7+]/g, c => LEET[c]) : w).join(' ');
+  // Letters spaced out to dodge the filter ("f u c k").
+  const spacedHit = (t.match(/(\b[a-z]\b[\s.\-_*]*){3,}/g) || []).find(m => STEMS.concat(EXACT, WEAK).includes(m.replace(/[^a-z]/g, '')));
+  if (spacedHit) return spacedHit.trim();
+  if (/https?:\/\/|www\./.test(t) && /\b(click|free|win|buy|deal|promo|bonus)\b/.test(t)) return 'an advertising link';
+  return '';
+}
+// The visitor-facing message: names the field and the word, and offers a way out if it's a real name flagged by mistake.
+function blockedMsg(fields) {
+  for (const [label, value] of fields) {
+    const hit = blocked(value);
+    if (!hit) continue;
+    const what = hit === 'an advertising link' ? 'what looks like an advertising link' : '“' + hit + '”';
+    const ce = settings.email && /^[^\s<>@]+@[^\s<>@]+$/.test(settings.email) ? settings.email : '';
+    return `${label} contains ${what}, which isn’t allowed on this site. Please change it and try again.` + (ce ? ` If it’s a real name or word that was flagged by mistake, email ${ce} and we’ll fix it.` : '');
+  }
+  return '';
 }
 
 /* ---------- photo downscale (kept small: photos live in the free database) ---------- */
@@ -242,7 +259,7 @@ $('pledgeForm').onsubmit = async e => {
   if (!sig) return say(m, 'Please type your full name as your signature.', true);
   if (norm(sig) !== norm(name)) return say(m, 'Your signature should match the full name you entered above.', true);
   if (!$('pConsent').checked) return say(m, 'Please tick the box to confirm your electronic signature.', true);
-  if (blocked(name + ' ' + $('pTown').value)) return say(m, 'Please enter your real name and town.', true);
+  { const bm = blockedMsg([['Your name', name], ['Town and state', $('pTown').value]]); if (bm) return say(m, bm, true); }
   if (!user) return say(m, 'Still connecting. Please try again in a moment.', true);
   const amt = Math.min(100000000, Math.max(0, Math.round(parseFloat($('pAmt').value.replace(/[^0-9.]/g, '')) || 0)));
   const now = Date.now();
@@ -274,7 +291,7 @@ $('storyForm').onsubmit = async e => {
   if (!user) return say(m, 'Still connecting. Please try again in a moment.', true);
   const d = { name: name.slice(0, 100), year: $('sYear').value.trim().slice(0, 80), title: $('sTitle').value.trim().slice(0, 120), body: body.slice(0, 4000), photos: photoData.slice(0, MAX_PHOTOS), album: fixLink($('sAlbum').value), by: user.uid, at: Date.now() };
   if (d.album === null) return say(m, 'That album link doesn’t look like a web address. Copy the share link from your photo app, or leave it blank.', true);
-  if (blocked([d.name, d.year, d.title, d.body].join(' \n '))) return say(m, 'Your story contains language we can’t accept. Please revise it and try again.', true);
+  { const bm = blockedMsg([['Your name', d.name], ['Class year or role', d.year], ['The title', d.title], ['Your story', d.body]]); if (bm) return say(m, bm, true); }
   let slot = 0;
   try { const used = await myWaiting(); for (let i = 1; i <= MAX_WAITING; i++) if (!used.includes(user.uid + '_' + i)) { slot = i; break; } } catch (err) { console.warn(err); }
   if (!slot) return say(m, 'You already have ' + MAX_WAITING + ' stories waiting for review. Please submit more once an organizer has reviewed them.', true);
