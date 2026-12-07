@@ -58,6 +58,7 @@ function renderStories() {
   $('prevS').style.display = $('nextS').style.display = stories.length > 1 ? '' : 'none';
 }
 async function loadStories(more) {
+  if (more && !lastStory) return;
   try {
     const q = more && lastStory ? query(collection(db, 'stories'), orderBy('at', 'desc'), startAfter(lastStory), limit(12)) : query(collection(db, 'stories'), orderBy('at', 'desc'), limit(12));
     const snap = await getDocs(q);
@@ -142,16 +143,23 @@ const today = () => new Date().toLocaleDateString('en-US', { year: 'numeric', mo
 $('pSig').addEventListener('input', () => { const v = $('pSig').value.trim(); $('sigLine').textContent = v; $('sigDate').textContent = v ? 'Signed electronically · ' + today() : ''; });
 
 /* ---------- word filter (first line of defence; organizer review is the real gate) ---------- */
-const STEMS = ['fuck', 'shit', 'cunt', 'bitch', 'whore', 'slut', 'nigg', 'fagg', 'porn', 'pussy', 'blowjob', 'handjob', 'dildo', 'cumshot', 'jizz', 'wank', 'twat', 'motherf', 'asshole', 'tranny', 'xxx', 'onlyfans', 'viagra'];
-const EXACT = ['ass', 'arse', 'cock', 'tits', 'tit', 'piss', 'fag', 'nude', 'nudes', 'boobs', 'kkk', 'retard', 'retarded', 'kike', 'spic', 'chink', 'penis', 'vagina', 'cumming'];
+// STEMS are caught anywhere inside a word. WEAK roots also appear inside real surnames
+// (Matsushita, Slutsky, Wankel, Dikshit), so they only count as a whole word or with an English ending.
+const STEMS = ['fuck', 'bitch', 'whore', 'pussy', 'blowjob', 'handjob', 'dildo', 'cumshot', 'jizz', 'motherf', 'asshole', 'tranny', 'xxx', 'onlyfans', 'viagra', 'pornhub', 'pornstar', 'bullshit', 'horseshit', 'dipshit', 'chickenshit', 'shitshow', 'nigg'];
+// Real names that contain a stem above (Nigg, Niggemann, Niggli, Niggl) are let through.
+const ALLOW_RE = /^nigg(s|e|el|l|li|emann?)?$/;
+const WEAK = ['shit', 'cunt', 'slut', 'wank', 'twat', 'porn'];
+const WEAK_RE = new RegExp('^(' + WEAK.join('|') + ')(s|es|y|ty|ed|ted|er|ers|ter|ters|ing|ings|ting|o|os|ography|ographic|head|heads|hole|holes|face|bag|bags)?$');
+const EXACT = ['ass', 'arse', 'cock', 'tits', 'tit', 'piss', 'fag', 'faggot', 'nigger', 'nigga', 'niggaz', 'nude', 'nudes', 'boobs', 'kkk', 'retard', 'retarded', 'kike', 'spic', 'chink', 'penis', 'vagina'];
 const LEET = { '0': 'o', '1': 'i', '!': 'i', '|': 'i', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '8': 'b', '+': 't' };
 function blocked(text) {
-  const t = String(text).toLowerCase().replace(/[01!|3458@$7+]/g, c => LEET[c]);
+  // Digits are read as letters only inside words ("a55"), never in plain numbers ("Room 455", "1955").
+  const t = String(text).toLowerCase().split(/\s+/).map(w => /[a-z]/.test(w) ? w.replace(/[01!|3458@$7+]/g, c => LEET[c]) : w).join(' ');
   const tokens = t.split(/\s+/).map(w => w.replace(/[^a-z]/g, '')).filter(Boolean);
-  if (tokens.some(w => EXACT.includes(w) || EXACT.includes(w.replace(/s$/, '')))) return true;
-  if (STEMS.some(s => tokens.some(w => w.includes(s)))) return true;
+  if (tokens.some(w => EXACT.includes(w) || EXACT.includes(w.replace(/s$/, '')) || WEAK_RE.test(w))) return true;
+  if (STEMS.some(s => tokens.some(w => !ALLOW_RE.test(w) && w.includes(s)))) return true;
   const spaced = t.replace(/(\b[a-z]\b[\s.\-_*]*){3,}/g, m => ' ' + m.replace(/[^a-z]/g, '') + ' ');
-  if (spaced !== t && STEMS.concat(EXACT).some(s => spaced.split(/\s+/).includes(s))) return true;
+  if (spaced !== t && STEMS.concat(EXACT, WEAK).some(s => spaced.split(/\s+/).includes(s))) return true;
   return /https?:\/\/|www\./.test(t) && /\b(click|free|win|buy|deal|promo|bonus)\b/.test(t);
 }
 
@@ -207,6 +215,7 @@ $('pledgeForm').onsubmit = async e => {
   if (norm(sig) !== norm(name)) return say(m, 'Your signature should match the full name you entered above.', true);
   if (!$('pConsent').checked) return say(m, 'Please tick the box to confirm your electronic signature.', true);
   if (blocked(name + ' ' + $('pTown').value)) return say(m, 'Please enter your real name and town.', true);
+  if (!user) return say(m, 'Still connecting. Please try again in a moment.', true);
   const amt = Math.min(100000000, Math.max(0, Math.round(parseFloat($('pAmt').value.replace(/[^0-9.]/g, '')) || 0)));
   const now = Date.now();
   const pledge = { name: name.slice(0, 100), rel: $('pRel').value, year: $('pYear').value.replace(/\D/g, '').slice(0, 4), town: $('pTown').value.trim().slice(0, 80), at: now,
