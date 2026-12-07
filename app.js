@@ -32,7 +32,8 @@ function renderWho() {
   const rows = String(settings.committee || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 40).map(l => { const m = l.split(/\s+[—–-]\s+|\s*\|\s*/); return [m[0], m.slice(1).join(' · ')]; });
   $('members').hidden = !rows.length;
   $('members').innerHTML = rows.map(([n, r]) => `<li><b>${esc(n)}</b>${r ? `<span>${esc(r)}</span>` : ''}</li>`).join('');
-  const fb = /^https:\/\/(www\.|m\.)?(facebook|fb)\.com\/[^\s<>"']+$/i.test(settings.facebook || '') ? settings.facebook : '';
+  // The committee's Facebook group (from Davyd); Site settings can replace it.
+  const fb = /^https:\/\/(www\.|m\.)?(facebook|fb)\.com\/[^\s<>"']+$/i.test(settings.facebook || '') ? settings.facebook : 'https://www.facebook.com/share/g/1HZCp2mmCM/';
   for (const id of ['fbLink', 'fbFoot']) { $(id).hidden = !fb; if (fb) $(id).href = fb; }
   $('fbFootSep').hidden = !fb;
 }
