@@ -21,7 +21,7 @@ const otherBox = $('areas').querySelector('input[value="Other"]');
 otherBox.addEventListener('change', () => { $('hOtherWrap').hidden = !otherBox.checked; if (otherBox.checked) $('hOther').focus(); });
 
 /* ---------- state ---------- */
-let user = null, isAdmin = false, settings = {}, stats = {}, recent = [], pledgeCount = 0;
+let user = null, isAdmin = false, settings = {}, stats = {}, recent = [], pledgeCount = 0, countKnown = false;
 let stories = [], lastStory = null, queue = [], signups = [], amounts = [], allPledges = [];
 const photoCache = new Map();
 const adminUnsubs = [];
@@ -39,7 +39,8 @@ function renderWho() {
 }
 function renderPledges() {
   const total = +stats.pledgeTotal || 0;
-  $('pCount').textContent = pledgeCount.toLocaleString(); $('heroCount').textContent = pledgeCount.toLocaleString(); $('pTotal').textContent = money(total);
+  const shown = Math.max(pledgeCount, recent.length), known = countKnown || recent.length > 0;
+  $('pCount').textContent = $('heroCount').textContent = known ? shown.toLocaleString() : '…'; $('pTotal').textContent = money(total);
   const goal = +settings.goal || 0; $('goalWrap').hidden = !goal;
   if (goal) { $('goalBar').style.width = Math.min(100, total / goal * 100) + '%'; $('goalNote').textContent = money(total) + ' of ' + money(goal) + ' goal'; }
   $('signers').innerHTML = recent.length ? recent.slice(0, SHOWN).map(signerLi).join('') : '<li class="note">Be the first to sign.</li>';
@@ -70,7 +71,14 @@ $('allS').querySelector('.x').onclick = () => $('allS').close();
 $('allS').addEventListener('click', e => { if (e.target === $('allS')) $('allS').close(); });
 // iPhone fallback: a drag on the pop-up's title or footer would otherwise move the page behind it.
 $('allS').addEventListener('touchmove', e => { if (!e.target.closest('#allSList')) e.preventDefault(); }, { passive: false });
-async function refreshCount() { try { pledgeCount = (await getCountFromServer(collection(db, 'pledges'))).data().count; renderPledges(); } catch (e) { console.warn(e); } }
+// The signature count. Until it arrives the page shows "…" rather than a misleading 0; if the count
+// request fails (some privacy browsers block it) it retries, and never shows fewer than the names listed.
+let countTimer = null, countTries = 0;
+async function refreshCount() {
+  clearTimeout(countTimer);
+  try { pledgeCount = (await getCountFromServer(collection(db, 'pledges'))).data().count; countKnown = true; countTries = 0; renderPledges(); }
+  catch (e) { console.warn(e); if (++countTries < 5) countTimer = setTimeout(refreshCount, 3000 * countTries); }
+}
 
 const io = new IntersectionObserver(entries => { for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); loadPhoto(en.target); } }, { root: null, rootMargin: '200px' });
 // A story's photos live in photos/<story id>: { list: [...] } (older stories: { data: '...' }).
@@ -464,7 +472,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
 
   onSnapshot(doc(db, 'site', 'settings'), s => { done(); settings = s.exists() ? s.data() : {}; renderPledges(); renderLetter(); renderShare(); renderWho(); if (isAdmin) fillSettings(); }, () => done());
   onSnapshot(doc(db, 'site', 'stats'), s => { stats = s.exists() ? s.data() : {}; renderPledges(); }, () => {});
-  onSnapshot(query(collection(db, 'pledges'), orderBy('at', 'desc'), limit(SHOWN)), s => { done(); recent = s.docs.map(d => d.data()); renderPledges(); }, () => {});
+  onSnapshot(query(collection(db, 'pledges'), orderBy('at', 'desc'), limit(SHOWN)), s => { done(); const first = !recent.length; recent = s.docs.map(d => d.data()); renderPledges(); if (!first) refreshCount(); }, () => {});
   refreshCount(); loadStories(false);
 
   onAuthStateChanged(auth, async u => {
