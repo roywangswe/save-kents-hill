@@ -12,7 +12,7 @@ The campaign website for savekentshill.org. It's plain HTML and JavaScript with 
 | `hero.jpg` | Watercolor of the hall at the top of the page |
 | `share.jpg` | The preview picture Facebook, LinkedIn, X and text messages show when someone shares the link |
 | `vercel.json` | Security settings Vercel sends with every page |
-| `brand/` | The Save Kents Hill bell logo (PNG for profile pictures, SVG for print) |
+| `brand/` | Site icons cropped from the watercolor (browser tab, phone home screen), plus the older red bell logo, no longer used on the site |
 | `setup/SETUP-GUIDE.md` | Step-by-step setup for Firebase, Vercel and the domain |
 | `setup/firestore.rules` | Database security rules, pasted into the Firebase console |
 | `tests/`, `firebase.json` | Automatic checks of the security rules and a private test mode. See `tests/README.md` |
