@@ -179,7 +179,11 @@ nav.top a:hover{background:var(--blue2)}
 .slide.np{grid-template-columns:minmax(0,1fr)}
 .slide .pics{margin:0;display:flex;flex-direction:column;background:var(--blue2);min-height:0}
 .slide .pics>img{width:100%;height:100%;max-height:420px;object-fit:cover;display:block;flex:1;min-height:0}
-.album{display:inline-block;margin-top:12px;font-weight:600;color:var(--red)}
+.slide{position:relative}
+.slide .slide-x{position:absolute;top:10px;right:10px;z-index:2;background:var(--card)}
+.albumbtn{display:inline-flex;align-items:center;gap:8px;margin-top:16px;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.albumbtn:hover,.albumbtn:focus-visible{border-color:var(--red);color:var(--red)}
+.slide:has(.slide-x) .tx{padding-right:60px}
 .thumbs{display:flex;gap:6px;padding:6px}.thumb{flex:1;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;background:none;min-height:44px}.thumb.on{border-color:var(--red)}.thumb img{width:100%;height:56px;object-fit:cover;display:block}
 .slide .tx{padding:20px 22px}.slide .by{color:var(--mute);font-size:15px;margin-bottom:10px}
 .slide p{white-space:pre-wrap;margin:0;max-height:300px;overflow:auto}

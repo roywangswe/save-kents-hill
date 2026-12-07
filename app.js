@@ -49,12 +49,13 @@ async function loadPhoto(fig) {
   } catch (e) { fig.remove(); }
 }
 const photoCount = s => s.photoCount || (s.hasPhoto ? 1 : 0);
-const albumLink = s => /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? `<a class="album" href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">See more photos ↗</a>` : '';
+const albumLink = s => /^https:\/\/[^\s<>"']+$/.test(s.album || '') ? `<a class="albumbtn" href="${esc(s.album)}" target="_blank" rel="noopener nofollow ugc">View the full album <span aria-hidden="true">↗</span></a>` : '';
 function renderStories() {
   $('sCount').textContent = stories.length ? stories.length + (stories.length === 1 ? ' story' : ' stories') + (lastStory ? ' so far' : '') : '';
-  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${albumLink(s)}${isAdmin ? `<button class="del" data-del="${esc(s.id)}">Remove story</button>` : ''}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
+  $('car').innerHTML = stories.length ? stories.map(s => `<article class="slide${photoCount(s) ? '' : ' np'}">${isAdmin ? `<button class="rm slide-x" data-del="${esc(s.id)}" aria-label="Delete this story" title="Delete story">×</button>` : ''}${photoCount(s) ? `<figure class="pics" data-photo="${esc(s.id)}"><img alt="${esc(s.title || 'Photo from ' + s.name)}"></figure>` : ''}<div class="tx"><h3>${esc(s.title || 'A memory from the Hill')}</h3><div class="by">${esc(s.name)}${s.year ? ' · ' + esc(s.year) : ''}</div><p>${esc(s.body)}</p>${albumLink(s)}</div></article>`).join('') : '<div class="empty" style="flex:1">No stories yet. Yours could be the first.</div>';
   $('car').querySelectorAll('[data-photo]').forEach(i => io.observe(i));
-  $('moreS').hidden = !lastStory;
+  $('moreS').style.display = lastStory ? '' : 'none';
+  $('prevS').style.display = $('nextS').style.display = stories.length > 1 ? '' : 'none';
 }
 async function loadStories(more) {
   try {
@@ -266,10 +267,11 @@ $('queue').addEventListener('click', async e => {
   } catch (err) { console.warn(err); b.disabled = false; b.textContent = 'Failed, try again'; }
 });
 $('car').addEventListener('click', async e => {
-  const id = e.target.dataset?.del; if (!id || !isAdmin) return;
-  if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Click again to remove'; return; }
-  try { const b = writeBatch(db); b.delete(doc(db, 'stories', id)); b.delete(doc(db, 'photos', id)); await b.commit(); stories = stories.filter(s => s.id !== id); renderStories(); }
-  catch { e.target.textContent = 'Could not remove'; }
+  const b = e.target.closest('[data-del]'); if (!b || !isAdmin) return; const s = stories.find(x => x.id === b.dataset.del); if (!s) return;
+  if (!confirm('Delete the story “' + (s.title || 'Untitled') + '” from ' + (s.name || 'this person') + '?\n\nIt will be removed from the slideshow with its photos. This can’t be undone.')) return;
+  b.disabled = true;
+  try { const batch = writeBatch(db); batch.delete(doc(db, 'stories', s.id)); batch.delete(doc(db, 'photos', s.id)); await batch.commit(); stories = stories.filter(x => x.id !== s.id); renderStories(); }
+  catch (err) { console.warn(err); b.disabled = false; alert('Could not delete. Please try again.'); }
 });
 $('orgBtn').onclick = async () => {
   if (!auth || (user && !user.isAnonymous)) return;
