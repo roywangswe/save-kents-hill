@@ -29,7 +29,7 @@ Common edits:
 - **Open letter:** search `index.html` for `Open Letter`. Once Firebase is set up, organizers can also paste the final letter under Organizer tools on the site, and that version replaces the one in the file.
 - **Pledge wording:** search `index.html` for `pledgeText`.
 - **Top-of-page text:** search `index.html` for `class="hero"`.
-- **Share preview picture:** replace `share.jpg` with another 1200 × 630 image. Once savekentshill.org is live, change the `og:image` address in `index.html` to `https://savekentshill.org/share.jpg`.
+- **Share preview picture:** replace `share.jpg` with another 1200 × 630 image. If the site address ever changes, update the `og:image` address in `index.html` to match.
 
 ## Turning the forms on
 
