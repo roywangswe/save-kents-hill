@@ -162,14 +162,19 @@ function carPos() {
   $('sCount').textContent = n === 1 ? '1 story' : `Story ${i + 1} of ${n}${lastStory ? '+' : ''}`;
   $('prevS').disabled = i === 0; $('nextS').disabled = i === n - 1;
 }
+const STORY_PAGE = 100, SHORT_NOTE = 200;
+const isShortNote = s => !photoCount(s) && !s.album && (s.body || '').trim().length < SHORT_NOTE;
+const byWeight = list => list.filter(s => !isShortNote(s)).concat(list.filter(isShortNote));
 async function loadStories(more) {
   if (more && !lastStory) return;
   try {
-    const q = more && lastStory ? query(collection(db, 'stories'), orderBy('at', 'desc'), startAfter(lastStory), limit(12)) : query(collection(db, 'stories'), orderBy('at', 'desc'), limit(12));
+    const q = more && lastStory ? query(collection(db, 'stories'), orderBy('at', 'desc'), startAfter(lastStory), limit(STORY_PAGE)) : query(collection(db, 'stories'), orderBy('at', 'desc'), limit(STORY_PAGE));
     const snap = await getDocs(q);
     const got = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    stories = more ? stories.concat(got) : got;
-    lastStory = snap.docs.length === 12 ? snap.docs[snap.docs.length - 1] : null;
+    // Short notes with no photos ("Please save this school.") go after the full stories, so the
+    // slideshow opens on stories with substance; newest first within each group.
+    stories = more ? stories.concat(byWeight(got)) : byWeight(got);
+    lastStory = snap.docs.length === STORY_PAGE ? snap.docs[snap.docs.length - 1] : null;
     renderStories();
   } catch (e) { console.warn(e); $('car').innerHTML = '<div class="empty" style="flex:1">Stories could not be loaded right now.</div>'; }
 }
