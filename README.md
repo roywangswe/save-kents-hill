@@ -8,10 +8,11 @@ The campaign website for savekentshill.org. It's plain HTML and JavaScript with 
 |---|---|
 | `index.html` | The page itself: text, layout and the open letter |
 | `app.js` | Forms, story slideshow, share buttons and organizer tools |
+| `news.html`, `news.js`, `news-format.js` | The News & updates page (/news). Organizers post from Organizer tools → Post news or an update. The December 7 letter is built into `news.html` |
 | `config.js` | Connects the site to Firebase. Until it's filled in, the site shows a "preview only" banner and the forms don't save |
 | `hero.jpg` | Watercolor of the hall at the top of the page |
 | `share.jpg` | The preview picture Facebook, LinkedIn, X and text messages show when someone shares the link |
-| `vercel.json` | Security settings Vercel sends with every page |
+| `vercel.json` | Security settings Vercel sends with every page, and clean addresses (/news instead of /news.html) |
 | `brand/` | Site icons cropped from the watercolor (browser tab, phone home screen), plus the older red bell logo, no longer used on the site |
 | `setup/SETUP-GUIDE.md` | Step-by-step setup for Firebase, Vercel and the domain |
 | `setup/firestore.rules` | Database security rules, pasted into the Firebase console |

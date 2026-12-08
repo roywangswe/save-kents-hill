@@ -1,6 +1,7 @@
 // Save Kents Hill: site logic. Data lives in Google Firebase (Cloud Firestore).
 // Security is enforced by firestore.rules, not by this file.
 import { firebaseConfig } from './config.js';
+import { NEWS_KINDS, STATIC_NEWS, fmtDate, today as isoToday, sortNews, slugify } from './news-format.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, collection, query, orderBy, limit, startAfter, onSnapshot, getDocs, getCountFromServer, writeBatch, runTransaction, where, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -27,6 +28,15 @@ const photoCache = new Map();
 const adminUnsubs = [];
 
 /* ---------- renderers ---------- */
+// News & updates: latest three on the homepage; full list on /news; organizers post from Organizer tools.
+let news = [], newsEditing = null;
+function renderNews() {
+  const all = sortNews(STATIC_NEWS.concat(news));
+  $('latestList').innerHTML = all.slice(0, 3).map(p => `<li><a href="/news#${esc(p.id)}">${esc(p.title)}</a><small>${esc(fmtDate(p.date))} · ${esc(p.kind || 'Update')}</small></li>`).join('');
+  if (!isAdmin) return;
+  $('newsRows').innerHTML = all.map(p => `<tr><td style="white-space:nowrap">${esc(fmtDate(p.date))}</td><td><a href="/news#${esc(p.id)}" target="_blank" rel="noopener">${esc(p.title)}</a><br><span class="note">${esc(p.kind || 'Update')}</span></td><td style="white-space:nowrap;text-align:right">${p.builtIn ? '<span class="note">Built into the site</span>' : `<button type="button" class="btn alt sm" data-nedit="${esc(p.id)}">Edit</button> <button type="button" class="btn alt sm" data-ndel="${esc(p.id)}">Delete</button>`}</td></tr>`).join('');
+}
+
 // "Who we are": committee list and Facebook link, both edited under Site settings.
 function renderWho() {
   const rows = String(settings.committee || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 40).map(l => { const m = l.split(/\s+[—–-]\s+|\s*\|\s*/); return [m[0], m.slice(1).join(' · ')]; });
@@ -483,7 +493,7 @@ $('backupBtn').onclick = async e => {
   const btn = e.currentTarget, label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const out = { exportedAt: new Date().toISOString(), site: 'savekentshill.org' };
-    for (const c of ['pledges', 'pledgeAmounts', 'pledgeContacts', 'confirmed', 'signups', 'submissions', 'stories', 'photos', 'site'])
+    for (const c of ['pledges', 'pledgeAmounts', 'pledgeContacts', 'confirmed', 'signups', 'submissions', 'stories', 'photos', 'news', 'site'])
       out[c] = Object.fromEntries((await getDocs(collection(db, c))).docs.map(d => [d.id, d.data()]));
     const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `save-kents-hill-backup-${new Date().toISOString().slice(0, 10)}.json` });
@@ -529,6 +539,33 @@ $('orgBtn').onclick = async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $('orgMsg').textContent = e?.code === 'auth/popup-blocked' ? 'Allow pop-ups for this site, then try again.' : e?.code === 'auth/unauthorized-domain' ? 'Add this domain under Firebase Authentication → Settings → Authorized domains.' : ''; }
 };
 $('signOut').onclick = () => signOut(auth);
+$('nKind').innerHTML = NEWS_KINDS.map(k => `<option>${esc(k)}</option>`).join('');
+function newsForm(p) {
+  newsEditing = p ? p.id : null;
+  $('nDate').value = p ? p.date : isoToday(); $('nKind').value = p ? p.kind : 'Update'; $('nTitle').value = p ? p.title : ''; $('nBody').value = p ? p.body : '';
+  $('newsFormH').textContent = p ? 'Edit post' : 'Post to News & updates'; $('nSave').textContent = p ? 'Save changes' : 'Publish'; $('nCancel').hidden = !p;
+}
+$('newsToggle').onclick = () => { const open = $('newsPanel').hidden; $('newsPanel').hidden = !open; $('newsToggle').setAttribute('aria-expanded', String(open)); if (open) { if (!newsEditing && !$('nTitle').value) newsForm(null); $('nTitle').focus(); } };
+$('nCancel').onclick = () => { newsForm(null); say($('nMsg'), ''); };
+$('newsForm').onsubmit = async e => {
+  e.preventDefault(); if (!isAdmin) return;
+  const date = $('nDate').value, title = $('nTitle').value.trim(), body = $('nBody').value.replace(/\s+$/, '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title || !body.trim()) return say($('nMsg'), 'Please fill in the date, title and text.', true);
+  const old = newsEditing && news.find(p => p.id === newsEditing);
+  let id = newsEditing;
+  if (!id) { const base = slugify(date, title) || date; id = base; for (let i = 2; news.some(p => p.id === id) || STATIC_NEWS.some(p => p.id === id); i++) id = base + '-' + i; }
+  const d = { date, kind: $('nKind').value, title: title.slice(0, 200), body: body.slice(0, 50000), at: old?.at || Date.now() };
+  if (old) d.editedAt = Date.now();
+  if (await save($('nSave'), $('nMsg'), () => setDoc(doc(db, 'news', id), d), old ? 'Changes saved. They are live now.' : 'Published. It is live on the News & updates page now.')) newsForm(null);
+};
+$('newsRows').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-nedit]'), del = e.target.closest('[data-ndel]');
+  if (ed) { const p = news.find(x => x.id === ed.dataset.nedit); if (p) { newsForm(p); say($('nMsg'), ''); $('newsPanel').scrollIntoView({ block: 'start' }); $('nTitle').focus({ preventScroll: true }); } }
+  if (del && isAdmin) {
+    const p = news.find(x => x.id === del.dataset.ndel); if (!p || !confirm(`Delete “${p.title}” from the public News & updates page? This cannot be undone.`)) return;
+    del.disabled = true; try { await deleteDoc(doc(db, 'news', p.id)); if (newsEditing === p.id) newsForm(null); } catch (err) { console.warn(err); del.disabled = false; alert('Could not delete. Please try again.'); }
+  }
+});
 $('setToggle').onclick = () => { const open = $('setPanel').hidden; $('setPanel').hidden = !open; $('setToggle').setAttribute('aria-expanded', String(open)); $('setToggle').textContent = open ? '⚙ Hide site settings' : '⚙ Site settings'; if (open) $('cEmail').focus(); };
 
 /* ---------- start ---------- */
@@ -549,6 +586,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
   onSnapshot(doc(db, 'site', 'settings'), s => { done(); settings = s.exists() ? s.data() : {}; renderPledges(); renderLetter(); renderShare(); renderWho(); if (isAdmin) fillSettings(); }, () => done());
   onSnapshot(doc(db, 'site', 'stats'), s => { stats = s.exists() ? s.data() : {}; renderPledges(); }, () => {});
   onSnapshot(query(collection(db, 'pledges'), orderBy('at', 'desc'), limit(SHOWN)), s => { done(); const first = !recent.length; recent = s.docs.map(d => d.data()); renderPledges(); if (!first) refreshCount(); }, () => {});
+  onSnapshot(collection(db, 'news'), s => { news = s.docs.map(d => ({ id: d.id, ...d.data() })); renderNews(); }, e => console.warn(e));
   refreshCount(); loadStories(false);
 
   onAuthStateChanged(auth, async u => {
@@ -568,7 +606,7 @@ function setAdmin(on) {
   if (on === isAdmin) return; isAdmin = on;
   $('organizers').hidden = !on; $('navOrg').hidden = !on; if (on) { backupNote(); requestAnimationFrame(() => fitClamps($('queue'))); }
   while (adminUnsubs.length) adminUnsubs.pop()();
-  renderStories();
+  renderStories(); renderNews();
   if (!on) return;
   fillSettings();
   adminUnsubs.push(onSnapshot(collection(db, 'signups'), s => { signups = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));

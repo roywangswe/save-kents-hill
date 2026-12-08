@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Letters, communications to the Board, statements and updates from Save Kents Hill, newest first.">
+<meta property="og:title" content="News &amp; updates · Save Kents Hill">
+<meta property="og:description" content="Letters, communications to the Board, statements and updates from the Save Kents Hill committee.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://www.savekentshill.org/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12355b">
+<link rel="icon" href="/brand/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="/brand/icon-512.png" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="canonical" href="https://www.savekentshill.org/news">
+<title>News &amp; updates · Save Kents Hill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Light colors first, dark colors in a media query (works on older iPhones, unlike light-dark()). */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#0f1c2b;--mute:#4b5b6c;--blue:#12355b;--blue2:#e8eff7;--red:#a3192f;--btnbg:var(--red);--rule:var(--red);--accent:#1f5fa6;--btnink:#fff;--line:#d5dee8;--card:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--red:#e8697b;--rule:#4a6a8e;--accent:#8ab8ea;--btnbg:#e4ebf3;--btnink:#0f2a48;--bg:#0c1826;--ink:#eef3f8;--mute:#a9b7c6;--blue:#0f2a48;--blue2:#13263b;--line:#264059;--card:#112236}}
+:root[data-theme=dark]{--red:#e8697b;--rule:#4a6a8e;--accent:#8ab8ea;--btnbg:#e4ebf3;--btnink:#0f2a48;--bg:#0c1826;--ink:#eef3f8;--mute:#a9b7c6;--blue:#0f2a48;--blue2:#13263b;--line:#264059;--card:#112236}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h2{font-size:clamp(30px,4vw,44px)}h3{font-size:21px}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:62ch;margin:0 0 1.5em}
+label{display:block;font-weight:600;font-size:15px;margin:0 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:8px;border:0;background:var(--btnbg);color:var(--btnink);font:700 16px Archivo,sans-serif;cursor:pointer;text-decoration:none}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:wait}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.f{margin-bottom:14px}
+.note{font-size:14px;color:var(--mute)}.msg{margin-top:12px;font-weight:600}.msg.err{color:var(--red)}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.top{background:var(--blue);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:14px max(5vw,16px)}
+.top .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 20px Archivo,sans-serif}
+.top .brand img{width:34px;height:34px;border-radius:6px}
+.top nav{display:flex;flex-wrap:wrap;gap:4px}
+.top nav a{color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:9px 12px;border-radius:6px}
+.top nav a:hover{background:#ffffff1a}.top nav a[aria-current]{background:#ffffff26}
+.head{background:var(--blue);color:#fff;padding:clamp(26px,4vw,52px) max(5vw,16px) clamp(30px,4vw,56px);border-top:1px solid #ffffff1f}
+.head h1{font-size:clamp(36px,6vw,64px);margin:0 0 .2em}.head p{color:#d9e4f0;max-width:60ch;margin:0;font-size:18px}
+.main{display:grid;grid-template-columns:240px minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.toc{position:sticky;top:16px;font-size:15px}.toc h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
+.toc ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.toc a{display:block;padding:7px 0 7px 14px;margin-left:-2px;border-left:2px solid transparent;color:var(--ink);text-decoration:none;line-height:1.3}
+.toc a:hover{border-left-color:var(--accent)}.toc small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.post{max-width:780px;margin:0 0 clamp(36px,5vw,64px);scroll-margin-top:16px}
+.post .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px;font-size:15px;color:var(--mute)}
+.post .kind{background:var(--blue2);color:var(--ink);font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px}
+.post>h2{font-size:clamp(26px,3.2vw,34px);margin:0 0 14px}
+.post .linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+.paper{--pbg:#fdfcf9;--pink:#1a1a1a;--pline:transparent;--pshadow:#0005;--nbg:#fff4d6;--nink:#5a4300;--emute:#666;--eline:#ccc;background:var(--pbg);color:var(--pink);border:1px solid var(--pline);max-width:780px;padding:clamp(24px,5vw,56px);border-radius:6px;box-shadow:0 18px 40px var(--pshadow);font-size:17px;line-height:1.65}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}}
+:root[data-theme=dark] .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}
+.paper p{margin:0 0 1em;white-space:pre-wrap}
+.paper h3{font-size:22px;margin:0 0 .8em}.paper .asks{margin:0 0 1em;padding-left:1.4em}.paper .asks li{margin:0 0 .6em}
+.paper .draftnote{display:inline-block;background:var(--nbg);color:var(--nink);font-size:14px;padding:4px 10px;border-radius:4px}
+.paper .empty{color:var(--emute);border-color:var(--eline)}
+.paper ol,.paper ul{margin:0 0 1em;padding-left:1.4em}.paper li{margin:0 0 .5em}.paper a{color:inherit}
+.empty{color:var(--mute)}
+footer{background:#0b1d31;color:#b9c8d8;font-size:14px}footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}footer a{color:#fff}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.toc{position:static}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/brand/icon-512.png" alt="" width="34" height="34">Save Kents Hill</a>
+  <nav aria-label="Site"><a href="/">Home</a><a href="/news" aria-current="page">News &amp; updates</a><a href="/#pledge">Sign the pledge</a><a href="/#help">Get involved</a><a href="/#who">Contact</a></nav>
+</div></header>
+<div class="head"><div class="wrap">
+  <h1>News &amp; updates</h1>
+  <p>Our letters, communications to the Board, statements and other updates, newest first.</p>
+</div></div>
+<main class="band"><div class="wrap main">
+  <aside class="toc" aria-labelledby="tocH"><h2 id="tocH">All posts</h2><ol id="toc"></ol></aside>
+  <div id="posts">
+    <article class="post" id="2026-12-07-open-letter" data-date="2026-12-07" data-kind="Letter">
+      <div class="meta"><span class="kind">Letter</span><time datetime="2026-12-07">December 7, 2026</time></div>
+      <h2>An Open Letter to the Kents Hill School Board of Trustees and School Leadership</h2>
+      <div class="paper">
+    
+    <p>To Board President Patricia R. Hatler, the Board of Trustees, and Head of School Molly MacKean:</p>
+    <p>We write as alumni, parents, students, former faculty and friends of Kents Hill School. When news of the closure reached us on December 3, it felt to each of us like a death in our family. The depth of that shock is a testament to Kents Hill’s legacy, and it is why we are stepping forward to help.</p>
+    <p>We know this was not an easy decision. No one becomes a trustee of a 200-year-old school hoping to be the board that closes it. It runs counter to one’s fiduciary and moral duties. We take you at your word that you share our sadness, and we do not doubt that you reached this conclusion only after a great deal of painful work.</p>
+    <p>We also understand the bind you were in. A school that tells the world its survival is in question risks losing the very families whose enrollment keeps it alive. There was no easy moment to sound that alarm. We do not write to relitigate the past.</p>
+    <p>We write because of what comes next. The school will not close until June 30, 2027. That leaves time, if we use it well, to find out together whether a sustainable future exists for Kents Hill, even if it looks different from the school we know today. Your announcement said that even at full enrollment the school is too small to sustain itself. If that is the problem, it is one this community wants to help solve, not merely mourn.</p>
+    <p>Kents Hill's amazing community has already answered. In the first 48 hours after the board announced the closure, small donors expressed support for the school totaling nearly half a million dollars. In addition, multiple individuals have come forward to express interest in making seven-figure gifts to save Kents Hill. Among us are people with deep experience in education, finance, fundraising, enrollment, operations and other sectors, and we are ready to put that experience to work for the school.</p>
+    <p>What we ask is modest and reasonable:</p>
+    <ol class="asks">
+      <li><b>Meet with us.</b> Virtually sit down with our representatives who are alumni, parents and students by December 18 for an open and honest discussion.</li>
+      <li><b>Share the record.</b> Let us see the analysis from the experts your announcement describes, so that any plan we bring rests on the school's real numbers rather than on guesswork.</li>
+      <li><b>Give the work time.</b> Take no irreversible steps through February 2, 2027, while we review the options together. We are not asking you to interrupt the school's daily life, only to avoid closing doors that cannot be reopened.</li>
+      <li><b>Postpone the closure.</b> Keep Kents Hill open through the end of the 2027-2028 school year, so that any plan we build together has a real chance to take hold.</li>
+      <li><b>Keep a place for today's students and staff.</b> Commit now that if a way forward is found, current students, faculty and staff will be welcome to remain part of the Kents Hill community the following academic year.</li>
+    </ol>
+    <p>We make that last request with care. We do not want our efforts to give false hope to anyone at Kents Hill today. Every student, teacher and staff member should do what is best for themselves and their families, including looking at other schools and other employment. We ask only that, if this work succeeds, they know a place is waiting for them because they too are a part of Kents Hill’s legacy.</p>
+    <p>We are not asking you to promise an outcome, and we are not asking you to carry this alone. We are asking you to work with us to test, honestly and on the record, whether another path exists. If together we find none, we will have reached that answer side by side, with the facts in front of us. That matters to the students in your care today, and to everyone who carries Kents Hill with them.</p>
+    <p>Every Kents Hill student learns the Kents Hill 10, ten values to live by: altruism, compassion, courage, friendship, honesty, perseverance, responsibility, scholarship, sportsmanship and tolerance. Those values are why so many of us have come forward this week, and they are the spirit in which we hope to work with you now. Courage and perseverance are on that list for moments exactly like this one.</p>
+    <p>We are a tapestry of Maine, America and the world, united by the common thread of Kents Hill and by one goal: to give it every real chance at its next century. We ask that you respond to this letter by close of business on December 11. We hope you will join us at the table. We will be there.</p>
+    <p>Respectfully,<br>Alumni, parents, students, former faculty and friends of Kents Hill School</p>
+      </div>
+    </article>
+  </div>
+</div></main>
+<footer class="band" style="padding-block:28px"><div class="wrap">
+  <span>Save Kents Hill: an independent effort by alumni, parents, students and friends. Not affiliated with or endorsed by Kents Hill School.</span>
+  <span><a href="/#pledge">Sign the pledge</a> · <a href="/#who">Contact us</a></span>
+</div></footer>
+<script type="module" src="/news.js"></script>
+</body>
+</html>

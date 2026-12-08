@@ -97,7 +97,7 @@ nav.top a:hover{background:var(--blue2)}
 .status.on{display:block}
 </style>
 <nav class="top" aria-label="Sections"><div class="wrap">
-  <a href="#purpose">Our purpose</a><a href="#letter">Letter of intent</a><a href="#pledge">Pledge</a><a href="#help">Get involved</a><a href="#stories">Stories &amp; photos</a><a href="#share">Spread the word</a><a href="#who">Who we are</a><a href="#organizers" id="navOrg" hidden>Organizers<span id="navQ"></span></a>
+  <a href="#purpose">Our purpose</a><a href="/news">News &amp; updates</a><a href="#letter">Letter of intent</a><a href="#pledge">Pledge</a><a href="#help">Get involved</a><a href="#stories">Stories &amp; photos</a><a href="#share">Spread the word</a><a href="#who">Who we are</a><a href="#organizers" id="navOrg" hidden>Organizers<span id="navQ"></span></a>
 </div></nav>
 <div class="status" id="status" role="status"></div>
 
@@ -109,6 +109,22 @@ nav.top a:hover{background:var(--blue2)}
 #purpose .notmoney{background:var(--blue2);border-radius:8px;padding:12px 16px;font-size:16px;margin:0}
 @media(max-width:820px){#purpose .ways{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>
+#latest{padding-block:clamp(22px,3vw,34px);background:var(--blue2)}
+#latest .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 28px;align-items:center}
+#latest h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0}
+#latest ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#latest li a{color:var(--ink);font-weight:700;text-underline-offset:3px}
+#latest li small{display:block;color:var(--mute);font-size:14px;font-weight:400}
+#latest .all{font-weight:700;color:var(--ink);white-space:nowrap;text-underline-offset:3px}
+@media(max-width:760px){#latest .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="latest" aria-labelledby="latestH"><div class="wrap">
+  <h2 id="latestH">News &amp; updates</h2>
+  <ol id="latestList"><li><a href="/news#2026-12-07-open-letter">An Open Letter to the Kents Hill School Board of Trustees and School Leadership</a><small>December 7, 2026 · Letter</small></li></ol>
+  <a class="all" href="/news">All news &amp; updates →</a>
+</div></section>
+
 <section class="band" id="purpose"><div class="wrap">
   <h2>Why this site exists</h2>
   <p class="lede">Save Kents Hill is a volunteer committee of alumni, parents, students, former faculty and friends. We have written an open letter asking the Board of Trustees to work with us to find out whether Kents Hill has a future beyond June 2027. This site exists to show the Board that a real community stands behind that request, and to organize the people ready to help.</p>
@@ -160,7 +176,7 @@ nav.top a:hover{background:var(--blue2)}
     <p>Respectfully,<br>Alumni, parents, students, former faculty and friends of Kents Hill School</p>
   </article>
 
-  <div class="carnav"><button class="btn alt" id="copyLetter">Copy letter text</button><a class="btn" href="#pledge">Co-sign with the pledge</a></div>
+  <div class="carnav"><button class="btn alt" id="copyLetter">Copy letter text</button><a class="btn alt" href="/news">All letters &amp; updates</a><a class="btn" href="#pledge">Co-sign with the pledge</a></div>
 </div></section>
 
 
@@ -427,7 +443,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 <section class="band" id="organizers" hidden><div class="wrap">
   <h2>Organizer tools</h2>
   <p class="lede">Only signed-in organizers see this section. Volunteer details and individual pledge amounts are private to organizers.</p>
-  <div class="orgbar"><button type="button" class="btn alt" id="setToggle" aria-expanded="false" aria-controls="setPanel">⚙ Site settings</button><button type="button" class="btn alt" id="backupBtn" title="Downloads everything in the database (pledges with amounts, volunteers, stories, photos and settings) as one file">⤓ Download backup</button><button type="button" class="btn alt" id="signOut">Sign out</button></div>
+  <div class="orgbar"><button type="button" class="btn" id="newsToggle" aria-expanded="false" aria-controls="newsPanel">Post news or an update</button><button type="button" class="btn alt" id="setToggle" aria-expanded="false" aria-controls="setPanel">⚙ Site settings</button><button type="button" class="btn alt" id="backupBtn" title="Downloads everything in the database (pledges with amounts, volunteers, stories, photos and settings) as one file">⤓ Download backup</button><button type="button" class="btn alt" id="signOut">Sign out</button></div>
   <div class="setpanel" id="setPanel" hidden>
     <h3>Site settings</h3>
     <form id="setForm" novalidate>
@@ -439,6 +455,21 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
       <div class="f"><label for="cLetter">Letter of intent (blank line between paragraphs)</label><textarea id="cLetter" rows="12"></textarea></div>
       <button class="btn" id="cSave">Save settings</button><div class="msg" id="cMsg" role="status"></div>
     </form>
+  </div>
+  <div class="setpanel" id="newsPanel" hidden>
+    <h3 id="newsFormH">Post to News &amp; updates</h3>
+    <p class="note" style="margin-top:0">Posts appear on the public <a href="/news" target="_blank" rel="noopener">News &amp; updates page</a> as soon as you publish, newest date first, and the latest three show on the homepage.</p>
+    <form id="newsForm" novalidate>
+      <div class="row"><div class="f"><label for="nDate">Date shown on the post</label><input id="nDate" type="date" required></div>
+      <div class="f"><label for="nKind">Type</label><select id="nKind"></select></div></div>
+      <div class="f"><label for="nTitle">Title</label><input id="nTitle" maxlength="200" required placeholder="e.g. Second letter to the Board of Trustees"></div>
+      <div class="f"><label for="nBody">Text</label><textarea id="nBody" rows="14" required></textarea>
+        <p class="note" style="margin:6px 0 0">Leave a blank line between paragraphs. Start lines with “1.” for a numbered list or “- ” for bullets. Put **two asterisks** around words to make them bold. Web addresses starting https:// become links.</p></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="nSave">Publish</button><button type="button" class="btn alt" id="nCancel" hidden>Cancel editing</button></div>
+      <div class="msg" id="nMsg" role="status"></div>
+    </form>
+    <h3 style="margin:28px 0 8px">Published posts</h3>
+    <div class="scroll" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Date</th><th>Title</th><th></th></tr></thead><tbody id="newsRows"></tbody></table></div>
   </div>
   <p class="note" id="backupNote" style="margin:-4px 0 18px"></p>
   <h3>Stories waiting for review <span class="note" id="qCount"></span></h3>

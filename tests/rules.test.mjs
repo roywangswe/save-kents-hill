@@ -132,3 +132,24 @@ test('nobody can add themselves as an organizer', async () => {
   await assertFails(setDoc(doc(admin(), 'admins', 'friend@example.com'), { role: 'organizer' }));
   await assertFails(getDocs(collection(anon('u1'), 'admins')));
 });
+
+/* ---------- news ---------- */
+const post = (o = {}) => ({ date: '2026-12-08', kind: 'Letter', title: 'Second letter', body: 'Text', at: now, ...o });
+test('anyone can read news; only organizers can post, edit or delete it', async () => {
+  await assertSucceeds(setDoc(doc(admin(), 'news', '2026-12-08-second-letter'), post()));
+  await assertSucceeds(getDoc(doc(nobody(), 'news', '2026-12-08-second-letter')));
+  await assertFails(setDoc(doc(anon('u1'), 'news', '2026-12-08-x'), post()));
+  await assertFails(setDoc(doc(unverified(), 'news', '2026-12-08-x'), post()));
+  await assertFails(deleteDoc(doc(anon('u1'), 'news', '2026-12-08-second-letter')));
+  await assertSucceeds(setDoc(doc(admin(), 'news', '2026-12-08-second-letter'), post({ title: 'Edited', editedAt: now })));
+  await assertSucceeds(deleteDoc(doc(admin(), 'news', '2026-12-08-second-letter')));
+});
+test('a news post needs a valid date, type, title and text, and no extra fields', async () => {
+  const db = admin(), ref = doc(db, 'news', 'p1');
+  await assertFails(setDoc(ref, post({ date: 'Dec 8' })));
+  await assertFails(setDoc(ref, post({ kind: 'Gossip' })));
+  await assertFails(setDoc(ref, post({ title: '' })));
+  await assertFails(setDoc(ref, post({ body: '' })));
+  await assertFails(setDoc(ref, post({ extra: 1 })));
+  await assertFails(setDoc(doc(db, 'news', 'Bad ID'), post()));
+});

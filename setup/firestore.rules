@@ -144,5 +144,18 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // News & updates (letters, statements, updates): public to read, organizers only to write.
+    match /news/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && id.matches('^[a-z0-9-]{1,80}$')
+        && request.resource.data.keys().hasOnly(['date', 'kind', 'title', 'body', 'at', 'editedAt'])
+        && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.kind in ['Update', 'Letter', 'Communication to the Board', 'Statement', 'Press release']
+        && req(request.resource.data.title, 200) && req(request.resource.data.body, 50000)
+        && request.resource.data.at is number
+        && (!('editedAt' in request.resource.data) || request.resource.data.editedAt is number);
+      allow delete: if isAdmin();
+    }
   }
 }
