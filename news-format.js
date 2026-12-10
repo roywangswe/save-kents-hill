@@ -5,6 +5,7 @@ export const NEWS_KINDS = ['Update', 'Letter', 'Communication to the Board', 'St
 
 // Posts built into the site's code rather than the database. Their full text is in news.html.
 export const STATIC_NEWS = [
+  { id: '2026-12-10-statement-information-session', date: '2026-12-10', kind: 'Statement', title: "Statement on the Board's Information Session", at: 0, builtIn: true },
   { id: '2026-12-08-open-letter-questions', date: '2026-12-08', kind: 'Letter', title: 'An Open Letter to Dr. Molly MacKean and the Kents Hill School Board of Trustees', at: 0, builtIn: true },
   { id: '2026-12-07-open-letter', date: '2026-12-07', kind: 'Letter', title: 'An Open Letter to the Kents Hill School Board of Trustees and School Leadership', at: 0, builtIn: true },
 ];

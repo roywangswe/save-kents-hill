@@ -67,6 +67,29 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .hero .btn.alt{color:#fff;border-color:#ffffff40}
 @media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.cta{margin-bottom:8px}.hero .art{max-width:340px;transform:none}}
 </style>
+<style>
+#featured{background:var(--bg);border-bottom:1px solid var(--line);padding-block:clamp(26px,4vw,44px)}
+#featured .wrap{border-left:6px solid var(--accent);padding-left:clamp(16px,3vw,28px)}
+#featured .kicker{margin:0 0 8px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+#featured h2{font-size:clamp(28px,4.4vw,46px);margin:0 0 12px;line-height:1.1}
+#featured .lede{font-size:clamp(18px,2vw,21px);max-width:62ch;margin:0 0 20px}
+#featured .cta{display:flex;flex-wrap:wrap;gap:12px;margin:0}
+#featured .when{margin:12px 0 0;font-size:15px;color:var(--mute)}
+</style>
+<section class="band" id="featured" aria-labelledby="featH"><div class="wrap">
+  <p class="kicker">Statement · December 10, 2026</p>
+  <h2 id="featH">Statement on the Board&#x27;s Information Session</h2>
+  <p class="lede"><b>Last night the board promised answers. It gave the community a scripted presentation.</b> We are asking the board to release the records behind its decision by close of business Friday.</p>
+  <div class="cta">
+    <a class="btn" href="/news#2026-12-10-statement-information-session">Read the full statement</a>
+    <a class="btn alt" id="featTH" href="https://us06web.zoom.us/j/88107248961?pwd=tkRLOdUx4LmeIb8uaaD7dofeVNLcY8.1" target="_blank" rel="noopener">Join the community town hall</a>
+  </div>
+  <p class="when" id="featWhen">Community town hall: Friday, December 11 at 6 PM Eastern, on Zoom.</p>
+</div></section>
+<script>
+// The town hall button and note disappear on their own once the event is over (11 PM Eastern, Dec 11).
+if (Date.now() > Date.parse('2026-12-12T04:00:00Z')) { document.getElementById('featTH').remove(); document.getElementById('featWhen').remove(); }
+</script>
 <header class="hero">
   <div class="wrap">
     <div>
@@ -121,7 +144,7 @@ nav.top a:hover{background:var(--blue2)}
 </style>
 <section class="band" id="latest" aria-labelledby="latestH"><div class="wrap">
   <h2 id="latestH">News &amp; updates</h2>
-  <ol id="latestList"><li><a href="/news#2026-12-08-open-letter-questions">An Open Letter to Dr. Molly MacKean and the Kents Hill School Board of Trustees</a><small>December 8, 2026 · Letter</small></li><li><a href="/news#2026-12-07-open-letter">An Open Letter to the Kents Hill School Board of Trustees and School Leadership</a><small>December 7, 2026 · Letter</small></li></ol>
+  <ol id="latestList"><li><a href="/news#2026-12-10-statement-information-session">Statement on the Board&#x27;s Information Session</a><small>December 10, 2026 · Statement</small></li><li><a href="/news#2026-12-08-open-letter-questions">An Open Letter to Dr. Molly MacKean and the Kents Hill School Board of Trustees</a><small>December 8, 2026 · Letter</small></li><li><a href="/news#2026-12-07-open-letter">An Open Letter to the Kents Hill School Board of Trustees and School Leadership</a><small>December 7, 2026 · Letter</small></li></ol>
   <a class="all" href="/news">All news &amp; updates →</a>
 </div></section>
 
