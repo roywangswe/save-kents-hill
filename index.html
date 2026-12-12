@@ -77,19 +77,9 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 #featured .when{margin:12px 0 0;font-size:15px;color:var(--mute)}
 </style>
 <section class="band" id="featured" aria-labelledby="featH"><div class="wrap">
-  <div id="featLive">
-    <p class="kicker">Tonight · Friday, December 11 · 6 PM Eastern</p>
-    <h2 id="featH">Community Town Hall tonight at 6 PM</h2>
-    <p class="lede"><b>The board wouldn&#x27;t answer our questions, so we will start answering them ourselves.</b> Hear where things stand and what comes next. Bring your questions, and bring your neighbors.</p>
-    <div class="cta">
-      <a class="btn" href="https://us06web.zoom.us/j/88107248961?pwd=tkRLOdUx4LmeIb8uaaD7dofeVNLcY8.1" target="_blank" rel="noopener">Join the town hall on Zoom</a>
-      <a class="btn alt" href="/news#2026-12-11-community-town-hall">View tonight&#x27;s slides</a>
-      <a class="btn alt" href="/news#2026-12-10-statement-information-session">Read our December 10 statement</a>
-    </div>
-  </div>
-  <div id="featAfter" hidden>
+  <div id="featAfter">
     <p class="kicker">Community Town Hall · December 11, 2026</p>
-    <h2>Kents Hill School by the Numbers</h2>
+    <h2 id="featH">Kents Hill School by the Numbers</h2>
     <p class="lede"><b>What the school&#x27;s own tax filings show</b> about spending, the endowment, financial aid and fundraising, compared with peer boarding schools. The slides from our December 11 town hall.</p>
     <div class="cta">
       <a class="btn" href="/news#2026-12-11-community-town-hall">View the slides</a>
@@ -97,10 +87,6 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
     </div>
   </div>
 </div></section>
-<script>
-// Shows the town hall until 11 PM Eastern on Dec 11, then switches back to the statement.
-if (Date.now() > Date.parse('2026-12-12T04:00:00Z')) { document.getElementById('featLive').remove(); document.getElementById('featAfter').hidden = false; }
-</script>
 <header class="hero">
   <div class="wrap">
     <div>
