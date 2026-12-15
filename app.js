@@ -23,7 +23,7 @@ otherBox.addEventListener('change', () => { $('hOtherWrap').hidden = !otherBox.c
 
 /* ---------- state ---------- */
 let user = null, isAdmin = false, settings = {}, stats = {}, recent = [], pledgeCount = 0, countKnown = false;
-let stories = [], lastStory = null, queue = [], signups = [], amounts = [], allPledges = [], contacts = [], confirmed = {};
+let stories = [], lastStory = null, queue = [], signups = [], amounts = [], allPledges = [], contacts = [], confirmed = {}, notes = {};
 const photoCache = new Map();
 const adminUnsubs = [];
 
@@ -245,7 +245,7 @@ function renderOrg() {
   $('vCount').textContent = signups.length ? '(' + signups.length + ')' : '';
   $('vRows').innerHTML = signups.length ? [...signups].sort((a, b) => (b.at || 0) - (a.at || 0)).map(s => `<tr><td><b>${esc(s.name)}</b><br><span class="note">${esc(s.rel || '')}${s.year ? ' ’' + esc(String(s.year).slice(-2)) : ''}${s.job ? ' · ' + esc(s.job) : ''}</span></td><td>${esc(s.email)}${s.phone ? '<br>' + esc(s.phone) : ''}</td><td>${esc((s.areas || []).join(', '))}${s.note ? '<br><span class="note">' + esc(s.note) + '</span>' : ''}</td><td>${esc(s.gift || '—')}<br><span class="note">${esc(s.hours || '')}</span></td><td><button class="rm" data-rmv="${esc(s.id)}" aria-label="Remove ${esc(s.name)}’s sign-up" title="Remove">×</button></td></tr>`).join('') : '<tr><td colspan="5" class="note">No sign-ups yet.</td></tr>';
   $('plCount').textContent = allPledges.length ? '(' + allPledges.length + (waiting ? ' · ' + waiting + ' of ' + money(LARGE) + '+ awaiting confirmation' : '') + ')' : '';
-  $('plRows').innerHTML = allPledges.length ? [...allPledges].sort((a, b) => (b.at || 0) - (a.at || 0)).map(p => `<tr><td><b>${esc(p.name)}</b></td><td><span class="note">${esc(p.rel || '')}${p.year ? ' ’' + esc(String(p.year).slice(-2)) : ''}${p.town ? ' · ' + esc(p.town) : ''}</span></td><td>${em.get(p.id) ? `<a href="mailto:${esc(em.get(p.id))}">${esc(em.get(p.id))}</a>` : '<span class="note">—</span>'}</td><td>${amtCell(p)}</td><td>${p.at ? esc(new Date(p.at).toLocaleDateString()) : ''}</td><td><button class="rm" data-rmp="${esc(p.id)}" aria-label="Remove ${esc(p.name)}’s pledge" title="Remove">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="note">No pledges yet.</td></tr>';
+  $('plRows').innerHTML = allPledges.length ? [...allPledges].sort((a, b) => (b.at || 0) - (a.at || 0)).map(p => `<tr><td><b>${esc(p.name)}</b>${p.id.startsWith('org_') ? '<br><span class="note">Added by organizer' + (notes[p.id]?.permission ? ': ' + esc(notes[p.id].permission) : '') + '</span>' : ''}</td><td><span class="note">${esc(p.rel || '')}${p.year ? ' ’' + esc(String(p.year).slice(-2)) : ''}${p.town ? ' · ' + esc(p.town) : ''}</span></td><td>${em.get(p.id) ? `<a href="mailto:${esc(em.get(p.id))}">${esc(em.get(p.id))}</a>` : '<span class="note">—</span>'}</td><td>${amtCell(p)}</td><td>${p.at ? esc(new Date(p.at).toLocaleDateString()) : ''}</td><td><button class="rm" data-rmp="${esc(p.id)}" aria-label="Remove ${esc(p.name)}’s pledge" title="Remove">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="note">No pledges yet.</td></tr>';
 }
 // Organizer deletes, each confirmed first. Removing a pledge also removes its private amount;
 // the public total then recalculates from the remaining amounts (organizer view does this).
@@ -254,6 +254,40 @@ $('vRows').addEventListener('click', async e => {
   if (!confirm('Delete ' + (s.name || 'this person') + '’s volunteer sign-up?\n\nThis can’t be undone.')) return;
   b.disabled = true; try { await deleteDoc(doc(db, 'signups', s.id)); } catch (err) { console.warn(err); b.disabled = false; alert('Could not delete. Please try again.'); }
 });
+// Organizers add a pledge for someone who gave permission (e.g. by replying yes to our email).
+// The public entry looks like any other signature; who added it and how permission was given stay
+// private in pledgeNotes. Totals and the signature count update through the organizer listeners.
+const normName = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+$('addPToggle').onclick = () => { const open = $('addPPanel').hidden; $('addPPanel').hidden = !open; $('addPToggle').setAttribute('aria-expanded', String(open)); if (open) $('aName').focus(); };
+$('addPForm').onsubmit = async e => {
+  e.preventDefault(); if (!isAdmin) return; say($('aMsg'), '');
+  const name = $('aName').value.trim().replace(/\s+/g, ' '), email = $('aEmail').value.trim().toLowerCase(), perm = $('aPerm').value.trim();
+  const year = $('aYear').value.trim(), town = $('aTown').value.trim(), raw = $('aAmt').value.trim();
+  const amt = raw ? parseAmount(raw) : 0;
+  if (!name) return say($('aMsg'), 'Please enter their name.', true);
+  if (email && !/^[^ @<>]+@[^ @<>]+[.][^ @<>]+$/.test(email)) return say($('aMsg'), 'That email doesn’t look right.', true);
+  if (year && !/^\d{2,4}$/.test(year)) return say($('aMsg'), 'Class year should be a number, like 1998.', true);
+  if (Number.isNaN(amt) || amt > PLEDGE_MAX) return say($('aMsg'), `Please enter an amount in dollars up to ${money(PLEDGE_MAX)}.`, true);
+  if (!perm) return say($('aMsg'), 'Please note how they gave permission.', true);
+  if (!$('aOk').checked) return say($('aMsg'), 'Please tick the box to confirm they gave permission.', true);
+  const em = new Map(contacts.map(c => [c.id, (c.email || '').toLowerCase()]));
+  const dup = allPledges.find(p => normName(p.name) === normName(name) || (email && em.get(p.id) === email));
+  if (dup && !confirm(`${dup.name} has already signed the website${em.get(dup.id) ? ' (' + em.get(dup.id) + ')' : ''}.\n\nTo change their amount, use Edit on their existing entry instead. Add a separate pledge anyway?`)) return;
+  if (!confirm(`Add ${name}${amt ? ' with a pledge of ' + money(amt) : ''} to the pledge list?`)) return;
+  const id = 'org_' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');
+  const now = Date.now(), by = (user?.email || '').toLowerCase();
+  const ok = await save($('aSave'), $('aMsg'), async () => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'pledges', id), { name: name.slice(0, 100), rel: $('aRel').value, year: year.slice(0, 4), town: town.slice(0, 80), at: now,
+      esig: { signature: name.slice(0, 100), consent: true, consentText: ORG_CONSENT, pledgeText: $('pledgeText').textContent.trim().slice(0, 2000), signedAt: new Date(now).toISOString() } });
+    batch.set(doc(db, 'pledgeAmounts', id), { amount: amt, at: now, editedAt: now });
+    if (amt >= LARGE) batch.set(doc(db, 'confirmed', id), { amount: amt, at: now });
+    if (email) batch.set(doc(db, 'pledgeContacts', id), { email, at: now });
+    batch.set(doc(db, 'pledgeNotes', id), { by, permission: perm.slice(0, 300), at: now });
+    await batch.commit();
+  }, `${name} added. They now appear on the pledge list${amt ? ', and the total includes their ' + money(amt) : ''}.`);
+  if (ok) { $('addPForm').reset(); refreshCount(); }
+};
 $('plRows').addEventListener('click', async e => {
   // Organizers can correct an amount (a typo, or the figure agreed with the donor). An amount set by an
   // organizer counts as confirmed, so large ones join the public total straight away.
@@ -282,7 +316,7 @@ $('plRows').addEventListener('click', async e => {
   const b = e.target.closest('[data-rmp]'); if (!b || !isAdmin) return; const p = allPledges.find(x => x.id === b.dataset.rmp); if (!p) return;
   if (!confirm('Delete ' + (p.name || 'this person') + '’s pledge and signature?\n\nThis removes them from the public signer list and the total. It can’t be undone.')) return;
   b.disabled = true;
-  try { const batch = writeBatch(db); batch.delete(doc(db, 'pledges', p.id)); batch.delete(doc(db, 'pledgeAmounts', p.id)); batch.delete(doc(db, 'pledgeContacts', p.id)); batch.delete(doc(db, 'confirmed', p.id)); await batch.commit(); refreshCount(); }
+  try { const batch = writeBatch(db); batch.delete(doc(db, 'pledges', p.id)); batch.delete(doc(db, 'pledgeAmounts', p.id)); batch.delete(doc(db, 'pledgeContacts', p.id)); batch.delete(doc(db, 'confirmed', p.id)); if (p.id.startsWith('org_')) batch.delete(doc(db, 'pledgeNotes', p.id)); await batch.commit(); refreshCount(); }
   catch (err) { console.warn(err); b.disabled = false; alert('Could not delete. Please try again.'); }
 });
 // Full-size photo viewer for the review queue and the slideshow.
@@ -417,6 +451,7 @@ async function save(btn, msgEl, fn, ok) {
   finally { btn.disabled = false; }
 }
 const PLEDGE_CONSENT = 'I agree that typing my name above is my electronic signature on this pledge.';
+const ORG_CONSENT = 'Added by the organizing committee with this person’s permission.';
 $('pledgeForm').onsubmit = async e => {
   e.preventDefault(); const m = $('pMsg'), name = $('pName').value.trim().replace(/\s+/g, ' ');
   const sig = $('pSig').value.trim().replace(/\s+/g, ' ');
@@ -493,7 +528,7 @@ $('backupBtn').onclick = async e => {
   const btn = e.currentTarget, label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const out = { exportedAt: new Date().toISOString(), site: 'savekentshill.org' };
-    for (const c of ['pledges', 'pledgeAmounts', 'pledgeContacts', 'confirmed', 'signups', 'submissions', 'stories', 'photos', 'news', 'site'])
+    for (const c of ['pledges', 'pledgeAmounts', 'pledgeContacts', 'pledgeNotes', 'confirmed', 'signups', 'submissions', 'stories', 'photos', 'news', 'site'])
       out[c] = Object.fromEntries((await getDocs(collection(db, c))).docs.map(d => [d.id, d.data()]));
     const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `save-kents-hill-backup-${new Date().toISOString().slice(0, 10)}.json` });
@@ -616,6 +651,7 @@ function setAdmin(on) {
     // Keeps the public signature count exact (it also corrects itself after deletions).
     if (s.size !== (+stats.signers || 0)) setDoc(doc(db, 'site', 'stats'), { signers: s.size, updatedAt: Date.now(), countedAt: Date.now() }, { merge: true }).catch(() => {});
   }, () => {}));
+  adminUnsubs.push(onSnapshot(collection(db, 'pledgeNotes'), s => { notes = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeContacts'), s => { contacts = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeAmounts'), s => {
     amounts = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); syncTotal();

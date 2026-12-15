@@ -497,7 +497,23 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
   <div class="queue" id="queue"><div class="empty">No stories waiting for review.</div></div>
   <div class="sechead"><h3>Volunteers &amp; contributors <span class="note" id="vCount"></span></h3><button class="btn alt sm" id="csvV" title="Copies the full volunteer list, including contact details, for pasting into a spreadsheet">Copy as CSV</button></div>
       <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Contact</th><th>Areas</th><th>Gift / time</th><th>Remove</th></tr></thead><tbody id="vRows"><tr><td colspan="5" class="note">No sign-ups yet.</td></tr></tbody></table></div>
-  <div class="sechead" style="margin-top:36px"><h3>Pledges <span class="note" id="plCount"></span></h3><button class="btn alt sm" id="csvP" title="Copies every pledge, including private amounts, for pasting into a spreadsheet">Copy as CSV</button></div>
+  <div class="sechead" style="margin-top:36px"><h3>Pledges <span class="note" id="plCount"></span></h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="addPToggle" aria-expanded="false" aria-controls="addPPanel">Add a pledge with permission</button><button class="btn alt sm" id="csvP" title="Copies every pledge, including private amounts, for pasting into a spreadsheet">Copy as CSV</button></span></div>
+  <div class="setpanel" id="addPPanel" hidden>
+    <h3>Add a pledge on someone&#x27;s behalf</h3>
+    <p class="note" style="margin-top:0">Only for someone who has given the committee permission, for example by replying yes to our email. They appear on the public signer list like anyone else, and their amount stays private. If they&#x27;ve already signed the website, use <b>Edit</b> on their existing entry instead.</p>
+    <form id="addPForm" novalidate>
+      <div class="row"><div class="f"><label for="aName">Full name</label><input id="aName" maxlength="100" required autocomplete="off"></div>
+      <div class="f"><label for="aEmail">Email (private)</label><input id="aEmail" type="email" maxlength="200" autocomplete="off"></div></div>
+      <div class="row"><div class="f"><label for="aRel">Relationship</label><select id="aRel"><option>Alum</option><option>Parent</option><option>Current student</option><option>Faculty or staff</option><option>Former faculty or staff</option><option>Friend of KHS</option><option>Neighbor</option></select></div>
+      <div class="f"><label for="aYear">Class year (if any)</label><input id="aYear" inputmode="numeric" maxlength="4"></div></div>
+      <div class="row"><div class="f"><label for="aTown">Town</label><input id="aTown" maxlength="80" autocomplete="off"></div>
+      <div class="f"><label for="aAmt">Pledge amount (private)</label><input id="aAmt" inputmode="decimal" placeholder="e.g. 500 (leave blank for none)"></div></div>
+      <div class="f"><label for="aPerm">How they gave permission</label><input id="aPerm" maxlength="300" required placeholder="e.g. Replied yes to Wale&#x27;s email, Dec 15. Pledge form: $500 conditional."></div>
+      <label style="display:flex;gap:10px;align-items:center;margin:4px 0 14px;font-weight:400"><input type="checkbox" id="aOk" style="width:18px;height:18px;flex:none;margin:0;padding:0"> <span>This person has given the committee permission to add their name and pledge.</span></label>
+      <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="aSave">Add pledge</button></div>
+      <div class="msg" id="aMsg" role="status"></div>
+    </form>
+  </div>
       <div class="scroll" style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>Name</th><th>Details</th><th>Email</th><th>Amount</th><th>Signed</th><th>Remove</th></tr></thead><tbody id="plRows"><tr><td colspan="6" class="note">No pledges yet.</td></tr></tbody></table></div>
 </div></section>
 

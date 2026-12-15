@@ -52,8 +52,23 @@ service cloud.firestore {
     }
 
     // Public pledge signatures: one per visitor, written only by that visitor.
+    function pledgeOk() {
+      return request.resource.data.keys().hasOnly(['name', 'rel', 'year', 'town', 'at', 'esig'])
+        && req(request.resource.data.name, 100) && str(request.resource.data.rel, 40)
+        && str(request.resource.data.year, 4) && str(request.resource.data.town, 80)
+        && request.resource.data.at is number
+        && request.resource.data.esig is map
+        && request.resource.data.esig.keys().hasOnly(['signature', 'consent', 'consentText', 'pledgeText', 'signedAt'])
+        && req(request.resource.data.esig.signature, 100)
+        && request.resource.data.esig.consent == true
+        && req(request.resource.data.esig.consentText, 300)
+        && req(request.resource.data.esig.pledgeText, 2000)
+        && req(request.resource.data.esig.signedAt, 40);
+    }
     match /pledges/{uid} {
       allow read: if true;
+      // Organizers may add a pledge for someone who gave permission (IDs start org_; details in pledgeNotes).
+      allow create, update: if isAdmin() && uid.matches('^org_[a-z0-9]{8,40}$') && pledgeOk();
       allow create, update: if isMe(uid)
         && request.resource.data.keys().hasOnly(['name', 'rel', 'year', 'town', 'at', 'esig'])
         && req(request.resource.data.name, 100) && str(request.resource.data.rel, 40)
@@ -85,6 +100,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Who added an organizer-entered pledge and how permission was given. Organizers only.
+    match /pledgeNotes/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['by', 'permission', 'at'])
+        && str(request.resource.data.by, 200) && req(request.resource.data.permission, 300)
+        && request.resource.data.at is number;
+    }
+
     // Organizer confirmations of large pledges (amount confirmed). Organizers only.
     match /confirmed/{uid} {
       allow read, write: if isAdmin();
@@ -93,6 +117,10 @@ service cloud.firestore {
     // Pledge signers' optional email: the signer and organizers only, never public.
     match /pledgeContacts/{uid} {
       allow read: if isMe(uid) || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'at'])
+        && req(request.resource.data.email, 200) && request.resource.data.email.matches('^[^ @<>]+@[^ @<>]+[.][^ @<>]+$')
+        && request.resource.data.at is number;
       allow create, update: if isMe(uid)
         && request.resource.data.keys().hasOnly(['email', 'at'])
         && req(request.resource.data.email, 200) && request.resource.data.email.matches('^[^ @<>]+@[^ @<>]+[.][^ @<>]+$')
