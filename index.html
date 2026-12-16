@@ -486,7 +486,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
       <div class="f"><label for="nKind">Type</label><select id="nKind"></select></div></div>
       <div class="f"><label for="nTitle">Title</label><input id="nTitle" maxlength="200" required placeholder="e.g. Second letter to the Board of Trustees"></div>
       <div class="f"><label for="nBody">Text</label><textarea id="nBody" rows="14" required></textarea>
-        <p class="note" style="margin:6px 0 0">Leave a blank line between paragraphs. Start lines with “1.” for a numbered list or “- ” for bullets. Put **two asterisks** around words to make them bold. Web addresses starting https:// become links.</p></div>
+        <p class="note" style="margin:6px 0 0">Leave a blank line between paragraphs. Start lines with “1.” for a numbered list or “- ” for bullets. Start a line with “## ” for a heading. Put **two asterisks** around words for bold and *one asterisk* for italics. Write [words](https://…) to link words to a page; web and email addresses become links by themselves.</p></div>
       <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="nSave">Publish</button><button type="button" class="btn alt" id="nCancel" hidden>Cancel editing</button></div>
       <div class="msg" id="nMsg" role="status"></div>
     </form>
