@@ -29,12 +29,28 @@ const adminUnsubs = [];
 
 /* ---------- renderers ---------- */
 // News & updates: latest three on the homepage; full list on /news; organizers post from Organizer tools.
-let news = [], newsEditing = null;
+// Organizers can hide any post (built-in or posted here) without deleting it; hidden IDs live in "newsHidden".
+let news = [], newsEditing = null, hiddenNews = {}, hiddenKnown = false;
+const editNewsId = new URLSearchParams(location.search).get('editnews');
 function renderNews() {
   const all = sortNews(STATIC_NEWS.concat(news));
-  $('latestList').innerHTML = all.slice(0, 3).map(p => `<li><a href="/news#${esc(p.id)}">${esc(p.title)}</a><small>${esc(fmtDate(p.date))} · ${esc(p.kind || 'Update')}</small></li>`).join('');
+  if (hiddenKnown) $('latestList').innerHTML = all.filter(p => !hiddenNews[p.id]).slice(0, 3).map(p => `<li><a href="/news#${esc(p.id)}">${esc(p.title)}</a><small>${esc(fmtDate(p.date))} · ${esc(p.kind || 'Update')}</small></li>`).join('');
   if (!isAdmin) return;
-  $('newsRows').innerHTML = all.map(p => `<tr><td style="white-space:nowrap">${esc(fmtDate(p.date))}</td><td><a href="/news#${esc(p.id)}" target="_blank" rel="noopener">${esc(p.title)}</a><br><span class="note">${esc(p.kind || 'Update')}</span></td><td style="white-space:nowrap;text-align:right">${p.builtIn ? '<span class="note">Built into the site</span>' : `<button type="button" class="btn alt sm" data-nedit="${esc(p.id)}">Edit</button> <button type="button" class="btn alt sm" data-ndel="${esc(p.id)}">Delete</button>`}</td></tr>`).join('');
+  $('newsRows').innerHTML = all.map(p => {
+    const hid = !!hiddenNews[p.id];
+    return `<tr${hid ? ' class="nhidden"' : ''}><td>${esc(fmtDate(p.date))}</td><td><a href="/news#${esc(p.id)}" target="_blank" rel="noopener">${esc(p.title)}</a><br><span class="note">${esc(p.kind || 'Update')}${p.builtIn ? ' · Built into the site' : ''}${hid ? ' · <b>Hidden from visitors</b>' : ''}</span><div class="nact">${hid ? `<button type="button" class="btn alt sm" data-nshow="${esc(p.id)}">Unhide</button>` : `<button type="button" class="btn alt sm" data-nhide="${esc(p.id)}">Hide</button>`}${p.builtIn ? '' : ` <button type="button" class="btn alt sm" data-nedit="${esc(p.id)}">Edit</button> <button type="button" class="btn alt sm" data-ndel="${esc(p.id)}">Delete</button>`}</div></td></tr>`;
+  }).join('');
+  // Arriving from "Edit" on the News page (/?editnews=<id>#organizers): open that post in the form once.
+  if (editNewsId && !newsEditing) { const p = news.find(x => x.id === editNewsId); if (p) { history.replaceState(null, '', location.pathname + '#organizers'); openNewsEdit(p); } }
+}
+function openNewsEdit(p) {
+  newsForm(p); say($('nMsg'), '');
+  $('newsPanel').hidden = false; $('newsToggle').setAttribute('aria-expanded', 'true');
+  $('newsPanel').scrollIntoView({ block: 'start' }); $('nTitle').focus({ preventScroll: true });
+}
+async function setNewsHidden(id, hide) {
+  if (hide) await setDoc(doc(db, 'newsHidden', id), { at: Date.now() });
+  else await deleteDoc(doc(db, 'newsHidden', id));
 }
 
 // "Who we are": committee list and Facebook link, both edited under Site settings.
@@ -528,7 +544,7 @@ $('backupBtn').onclick = async e => {
   const btn = e.currentTarget, label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const out = { exportedAt: new Date().toISOString(), site: 'savekentshill.org' };
-    for (const c of ['pledges', 'pledgeAmounts', 'pledgeContacts', 'pledgeNotes', 'confirmed', 'signups', 'submissions', 'stories', 'photos', 'news', 'site'])
+    for (const c of ['pledges', 'pledgeAmounts', 'pledgeContacts', 'pledgeNotes', 'confirmed', 'signups', 'submissions', 'stories', 'photos', 'news', 'newsHidden', 'site'])
       out[c] = Object.fromEntries((await getDocs(collection(db, c))).docs.map(d => [d.id, d.data()]));
     const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `save-kents-hill-backup-${new Date().toISOString().slice(0, 10)}.json` });
@@ -594,11 +610,17 @@ $('newsForm').onsubmit = async e => {
   if (await save($('nSave'), $('nMsg'), () => setDoc(doc(db, 'news', id), d), old ? 'Changes saved. They are live now.' : 'Published. It is live on the News & updates page now.')) newsForm(null);
 };
 $('newsRows').addEventListener('click', async e => {
-  const ed = e.target.closest('[data-nedit]'), del = e.target.closest('[data-ndel]');
-  if (ed) { const p = news.find(x => x.id === ed.dataset.nedit); if (p) { newsForm(p); say($('nMsg'), ''); $('newsPanel').scrollIntoView({ block: 'start' }); $('nTitle').focus({ preventScroll: true }); } }
-  if (del && isAdmin) {
-    const p = news.find(x => x.id === del.dataset.ndel); if (!p || !confirm(`Delete “${p.title}” from the public News & updates page? This cannot be undone.`)) return;
-    del.disabled = true; try { await deleteDoc(doc(db, 'news', p.id)); if (newsEditing === p.id) newsForm(null); } catch (err) { console.warn(err); del.disabled = false; alert('Could not delete. Please try again.'); }
+  const ed = e.target.closest('[data-nedit]'), del = e.target.closest('[data-ndel]'), hide = e.target.closest('[data-nhide]'), show = e.target.closest('[data-nshow]');
+  if (!isAdmin) return;
+  if (ed) { const p = news.find(x => x.id === ed.dataset.nedit); if (p) openNewsEdit(p); }
+  if (hide || show) {
+    const b = hide || show, id = b.dataset.nhide || b.dataset.nshow, p = STATIC_NEWS.concat(news).find(x => x.id === id); if (!p) return;
+    if (hide && !confirm(`Hide “${p.title}”?\n\nIt disappears from the News & updates page and the homepage for visitors. Organizers still see it, and you can unhide it at any time.`)) return;
+    b.disabled = true; try { await setNewsHidden(id, !!hide); } catch (err) { console.warn(err); b.disabled = false; alert('Could not save. Please try again.'); }
+  }
+  if (del) {
+    const p = news.find(x => x.id === del.dataset.ndel); if (!p || !confirm(`Delete “${p.title}” permanently?\n\nTo take it down but keep a copy, click Cancel and use Hide instead.`)) return;
+    del.disabled = true; try { await deleteDoc(doc(db, 'news', p.id)); if (hiddenNews[p.id]) await deleteDoc(doc(db, 'newsHidden', p.id)).catch(() => {}); if (newsEditing === p.id) newsForm(null); } catch (err) { console.warn(err); del.disabled = false; alert('Could not delete. Please try again.'); }
   }
 });
 $('setToggle').onclick = () => { const open = $('setPanel').hidden; $('setPanel').hidden = !open; $('setToggle').setAttribute('aria-expanded', String(open)); $('setToggle').textContent = open ? '⚙ Hide site settings' : '⚙ Site settings'; if (open) $('cEmail').focus(); };
@@ -622,6 +644,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.api
   onSnapshot(doc(db, 'site', 'stats'), s => { stats = s.exists() ? s.data() : {}; renderPledges(); }, () => {});
   onSnapshot(query(collection(db, 'pledges'), orderBy('at', 'desc'), limit(SHOWN)), s => { done(); const first = !recent.length; recent = s.docs.map(d => d.data()); renderPledges(); if (!first) refreshCount(); }, () => {});
   onSnapshot(collection(db, 'news'), s => { news = s.docs.map(d => ({ id: d.id, ...d.data() })); renderNews(); }, e => console.warn(e));
+  onSnapshot(collection(db, 'newsHidden'), s => { hiddenNews = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); hiddenKnown = true; renderNews(); }, e => { console.warn(e); hiddenKnown = true; renderNews(); });
   refreshCount(); loadStories(false);
 
   onAuthStateChanged(auth, async u => {

@@ -17,6 +17,7 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <link rel="canonical" href="https://www.savekentshill.org/news">
 <title>News &amp; updates · Save Kents Hill</title>
+<script>document.documentElement.classList.add('js');setTimeout(function(){var p=document.getElementById('posts');if(p)p.removeAttribute('aria-busy')},5000)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -61,6 +62,13 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 .post .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px;font-size:15px;color:var(--mute)}
 .post .kind{background:var(--blue2);color:var(--ink);font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px}
 .post>h2{font-size:clamp(26px,3.2vw,34px);margin:0 0 14px}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:14px;border-radius:7px;text-decoration:none}
+/* Organizer-only controls and hidden-post marking (added by news.js for signed-in organizers). */
+.orgbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 14px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:8px;font-size:15px}
+.orgbar .orglabel{font-weight:700}.orgbar .orgnote{color:var(--mute);font-size:14px}.orgbar .orgmsg{color:var(--red);font-size:14px}
+.post.ishidden>h2,.post.ishidden>.paper{opacity:.55}
+.post.ishidden .orgbar{border-color:var(--red);border-style:solid}
+.js #posts[aria-busy=true]{visibility:hidden}
 .post .linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 .paper{--pbg:#fdfcf9;--pink:#1a1a1a;--pline:transparent;--pshadow:#0005;--nbg:#fff4d6;--nink:#5a4300;--emute:#666;--eline:#ccc;background:var(--pbg);color:var(--pink);border:1px solid var(--pline);max-width:780px;padding:clamp(24px,5vw,56px);border-radius:6px;box-shadow:0 18px 40px var(--pshadow);font-size:17px;line-height:1.65}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .paper{--pbg:#18293f;--pink:#e3eaf3;--pline:#2c4462;--pshadow:#0003;--nbg:#24374f;--nink:#c4d2e2;--emute:#a9b7c6;--eline:#2c4462}}
@@ -90,7 +98,7 @@ footer{background:#0b1d31;color:#b9c8d8;font-size:14px}footer .wrap{display:flex
 </div></div>
 <main class="band"><div class="wrap main">
   <aside class="toc" aria-labelledby="tocH"><h2 id="tocH">All posts</h2><ol id="toc"></ol></aside>
-  <div id="posts">
+  <div id="posts" aria-busy="true">
     <article class="post" id="2026-12-14-letter-to-students-and-families" data-date="2026-12-14" data-kind="Letter">
       <div class="meta"><span class="kind">Letter</span><time datetime="2026-12-14">December 14, 2026</time></div>
       <h2>A Letter to Kents Hill Students and Families</h2>
