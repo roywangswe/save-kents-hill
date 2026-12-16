@@ -3,14 +3,11 @@
 
 export const NEWS_KINDS = ['Update', 'Letter', 'Communication to the Board', 'Statement', 'Press release'];
 
-// Posts built into the site's code rather than the database. Their full text is in news.html.
+// Posts built into the site's code rather than the database (they hold a video, slides or PDFs the
+// editor can't). Their full text is in news.html. Everything else lives in Firestore and can be edited.
 export const STATIC_NEWS = [
-  { id: '2026-12-14-letter-to-students-and-families', date: '2026-12-14', kind: 'Letter', title: 'A Letter to Kents Hill Students and Families', at: 0, builtIn: true },
   { id: '2026-12-10-replies-from-kents-hill-school', date: '2026-12-10', kind: 'Reply from the school', title: 'Replies from Kents Hill School to Save Kents Hill', at: 1796961600000, builtIn: true },
   { id: '2026-12-11-community-town-hall', date: '2026-12-11', kind: 'Update', title: 'Community Town Hall: Friday, December 11 at 6 PM Eastern', at: 0, builtIn: true },
-  { id: '2026-12-10-statement-information-session', date: '2026-12-10', kind: 'Statement', title: "Statement on the Board's Information Session", at: 0, builtIn: true },
-  { id: '2026-12-08-open-letter-questions', date: '2026-12-08', kind: 'Letter', title: 'An Open Letter to Dr. Molly MacKean and the Kents Hill School Board of Trustees', at: 0, builtIn: true },
-  { id: '2026-12-07-open-letter', date: '2026-12-07', kind: 'Letter', title: 'An Open Letter to the Kents Hill School Board of Trustees and School Leadership', at: 0, builtIn: true },
 ];
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
