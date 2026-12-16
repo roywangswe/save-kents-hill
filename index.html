@@ -490,10 +490,11 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
       <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="nSave">Publish</button><button type="button" class="btn alt" id="nCancel" hidden>Cancel editing</button></div>
       <div class="msg" id="nMsg" role="status"></div>
     </form>
-    <h3 style="margin:28px 0 8px">Published posts</h3>
-    <div class="scroll" style="overflow-x:auto"><table class="tbl ntbl"><thead><tr><th>Date</th><th>Post</th></tr></thead><tbody id="newsRows"></tbody></table></div>
   </div>
   <p class="note" id="backupNote" style="margin:-4px 0 18px"></p>
+  <h3>News &amp; updates posts</h3>
+  <p class="note" style="margin-top:0">Hide takes a post off the public site and can be undone with Unhide. Edit and Delete are available for posts added here with “Post news or an update”.</p>
+  <div class="scroll" style="overflow-x:auto;margin-bottom:28px"><table class="tbl ntbl"><thead><tr><th>Date</th><th>Post</th></tr></thead><tbody id="newsRows"></tbody></table></div>
   <h3>Stories waiting for review <span class="note" id="qCount"></span></h3>
   <p class="note" style="margin-top:0">Nothing below is public until you approve it. Rejecting deletes the submission permanently.</p>
   <div class="queue" id="queue"><div class="empty">No stories waiting for review.</div></div>
