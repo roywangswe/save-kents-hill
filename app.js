@@ -147,13 +147,15 @@ function parseAmount(raw) {
 // Live check under the amount box, so a slip like an extra zero is caught before signing.
 function amountPreview() {
   const n = parseAmount($('pAmt').value), el = $('pAmtPreview');
-  el.textContent = !$('pAmt').value.trim() ? '' : Number.isNaN(n) ? 'Please enter a number of dollars, for example 3000.' : n ? 'You are pledging ' + money(n) + (n >= LARGE ? ' (our fundraising team will confirm it with you personally)' : '') : '';
+  el.textContent = !$('pAmt').value.trim() ? '' : Number.isNaN(n) ? 'Please enter a number of dollars, for example 3000.' : n ? 'You are pledging ' + money(n) + (n >= LARGE ? ' (our fundraising team will confirm it with you personally, and it joins the public total once confirmed)' : '') : '';
   el.classList.toggle('over', Number.isNaN(n));
 }
 const STORY_MAX = 10000;
 const PLEDGE_MAX = 10000000;
 // Pledges of $25,000 or more are confirmed personally before they join the public total.
-const LARGE = 25000, counted = x => x; // every pledge counts toward the public total; large ones are still flagged for follow-up
+// Pledges under LARGE count toward the public total as soon as they're signed. Larger ones count only once an
+// organizer has confirmed that exact amount with the donor (collection "confirmed"); the rules enforce the same.
+const LARGE = 25000, counted = x => (+x || 0) < LARGE ? (+x || 0) : 0;
 function storyCount() {
   const n = $('sBody').value.trim().length, c = $('sBodyCount');
   c.textContent = n > STORY_MAX * 0.8 ? `${n.toLocaleString()} of ${STORY_MAX.toLocaleString()} characters` + (n > STORY_MAX ? ', please shorten' : '') : '';
@@ -247,20 +249,25 @@ function renderShare() {
   const to = ce || 'info@savekentshill.org';
   $('contact').href = 'mailto:' + to; $('contact').textContent = to;
 }
-// Public total = every pledge. Large ones are flagged "Awaiting confirmation" for the fundraising team to follow up.
+// Public total = pledges under LARGE plus large pledges confirmed at their current amount. Recomputed by any
+// organizer page once both lists have loaded, so it's never written from half the data.
+let amountsLoaded = false, confirmedLoaded = false;
+const countsNow = a => { const v = +a.amount || 0; return v < LARGE || confirmed[a.id] === v; };
 function syncTotal() {
-  const total = amounts.reduce((t, a) => t + (+a.amount || 0), 0);
+  if (!amountsLoaded || !confirmedLoaded) return;
+  const total = amounts.reduce((t, a) => t + (countsNow(a) ? +a.amount || 0 : 0), 0);
   if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now(), countedAt: Date.now() }, { merge: true }).catch(() => {});
 }
 function renderOrg() {
   const amt = new Map(amounts.map(a => [a.id, a.amount])), em = new Map(contacts.map(c => [c.id, c.email]));
   const editBtn = p => `<button type="button" class="linkbtn" data-edamt="${esc(p.id)}">Edit</button>`;
   const amtCell = p => { const v = amt.get(p.id); if (!v) return '— ' + editBtn(p); if (v < LARGE) return money(v) + ' ' + editBtn(p);
-    return confirmed[p.id] === v ? money(v) + ' ' + editBtn(p) + '<br><span class="ok">✓ Confirmed</span>' : money(v) + ' ' + editBtn(p) + `<br><span class="warn">Awaiting confirmation</span><br><button type="button" class="btn alt sm" data-cfm="${esc(p.id)}">Confirm</button>`; };
-  const waiting = allPledges.filter(p => (amt.get(p.id) || 0) >= LARGE && confirmed[p.id] !== amt.get(p.id)).length;
+    return confirmed[p.id] === v ? money(v) + ' ' + editBtn(p) + '<br><span class="ok">✓ Confirmed</span>' : money(v) + ' ' + editBtn(p) + `<br><span class="warn">Awaiting confirmation · not in the total yet</span><br><button type="button" class="btn alt sm" data-cfm="${esc(p.id)}">Confirm</button>`; };
+  const waitingList = allPledges.filter(p => (amt.get(p.id) || 0) >= LARGE && confirmed[p.id] !== amt.get(p.id)), waiting = waitingList.length;
+  const waitingSum = waitingList.reduce((t, p) => t + (amt.get(p.id) || 0), 0);
   $('vCount').textContent = signups.length ? '(' + signups.length + ')' : '';
   $('vRows').innerHTML = signups.length ? [...signups].sort((a, b) => (b.at || 0) - (a.at || 0)).map(s => `<tr><td><b>${esc(s.name)}</b><br><span class="note">${esc(s.rel || '')}${s.year ? ' ’' + esc(String(s.year).slice(-2)) : ''}${s.job ? ' · ' + esc(s.job) : ''}</span></td><td>${esc(s.email)}${s.phone ? '<br>' + esc(s.phone) : ''}</td><td>${esc((s.areas || []).join(', '))}${s.note ? '<br><span class="note">' + esc(s.note) + '</span>' : ''}</td><td>${esc(s.gift || '—')}<br><span class="note">${esc(s.hours || '')}</span></td><td><button class="rm" data-rmv="${esc(s.id)}" aria-label="Remove ${esc(s.name)}’s sign-up" title="Remove">×</button></td></tr>`).join('') : '<tr><td colspan="5" class="note">No sign-ups yet.</td></tr>';
-  $('plCount').textContent = allPledges.length ? '(' + allPledges.length + (waiting ? ' · ' + waiting + ' of ' + money(LARGE) + '+ awaiting confirmation' : '') + ')' : '';
+  $('plCount').textContent = allPledges.length ? '(' + allPledges.length + (waiting ? ' · ' + waiting + ' of ' + money(LARGE) + '+ awaiting confirmation (' + money(waitingSum) + ', not yet in the public total)' : '') + ')' : '';
   $('plRows').innerHTML = allPledges.length ? [...allPledges].sort((a, b) => (b.at || 0) - (a.at || 0)).map(p => `<tr><td><b>${esc(p.name)}</b>${p.id.startsWith('org_') ? '<br><span class="note">Added by organizer' + (notes[p.id]?.permission ? ': ' + esc(notes[p.id].permission) : '') + '</span>' : ''}</td><td><span class="note">${esc(p.rel || '')}${p.year ? ' ’' + esc(String(p.year).slice(-2)) : ''}${p.town ? ' · ' + esc(p.town) : ''}</span></td><td>${em.get(p.id) ? `<a href="mailto:${esc(em.get(p.id))}">${esc(em.get(p.id))}</a>` : '<span class="note">—</span>'}</td><td>${amtCell(p)}</td><td>${p.at ? esc(new Date(p.at).toLocaleDateString()) : ''}</td><td><button class="rm" data-rmp="${esc(p.id)}" aria-label="Remove ${esc(p.name)}’s pledge" title="Remove">×</button></td></tr>`).join('') : '<tr><td colspan="6" class="note">No pledges yet.</td></tr>';
 }
 // Organizer deletes, each confirmed first. Removing a pledge also removes its private amount;
@@ -485,7 +492,7 @@ $('pledgeForm').onsubmit = async e => {
   if (Number.isNaN(amt)) return say(m, 'Please enter the pledge amount as a number of dollars, for example 3000, or leave it blank.', true);
   if (amt > PLEDGE_MAX) return say(m, `Thank you! For pledges over ${money(PLEDGE_MAX)}, please email fundraising@savekentshill.org so a member of the committee can speak with you personally. You can still sign with a smaller amount, or leave the amount blank.`, true);
   if (amt >= LARGE && !email) return say(m, `For pledges of ${money(LARGE)} or more, please add your email so a member of our fundraising team can confirm it with you personally.`, true);
-  if (amt >= LARGE && !confirm(`Please confirm your pledge amount: ${money(amt)}.\n\nThis is a statement of intent, not a charge. Pledges of ${money(LARGE)} or more are confirmed personally by our fundraising team.\n\nClick Cancel to change it.`)) return;
+  if (amt >= LARGE && !confirm(`Please confirm your pledge amount: ${money(amt)}.\n\nThis is a statement of intent, not a charge. Pledges of ${money(LARGE)} or more are confirmed personally by our fundraising team and added to the public total once confirmed.\n\nClick Cancel to change it.`)) return;
   const now = Date.now();
   const pledge = { name: name.slice(0, 100), rel: $('pRel').value, year: $('pYear').value.replace(/\D/g, '').slice(0, 4), town: $('pTown').value.trim().slice(0, 80), at: now,
     esig: { signature: sig.slice(0, 100), consent: true, consentText: PLEDGE_CONSENT, pledgeText: $('pledgeText').textContent.trim().slice(0, 2000), signedAt: new Date(now).toISOString() } };
@@ -502,7 +509,7 @@ $('pledgeForm').onsubmit = async e => {
     tx.set(pRef, pledge);
     tx.set(amtRef, { amount: amt, at: now });
     tx.set(statsRef, { pledgeTotal: base + counted(amt) - counted(old), signers, updatedAt: now });
-  }), 'Thank you, ' + name + '. Your signature is on the pledge' + (amt ? ' with a pledge of ' + money(amt) : '') + '.' + (amt >= LARGE ? ' A member of our fundraising team will email you to confirm it personally.' : '') + ' Signing again from this device updates your entry.');
+  }), 'Thank you, ' + name + '. Your signature is on the pledge' + (amt ? ' with a pledge of ' + money(amt) : '') + '.' + (amt >= LARGE ? ' A member of our fundraising team will email you to confirm it personally; it joins the public total once confirmed.' : '') + ' Signing again from this device updates your entry.');
   // The email is kept apart from the public signature, readable only by the signer and organizers.
   if (ok && email) setDoc(doc(db, 'pledgeContacts', user.uid), { email: email.slice(0, 200), at: Date.now() }).catch(err => console.warn(err));
   if (ok && wasNew) refreshCount();
@@ -677,9 +684,9 @@ function setAdmin(on) {
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeNotes'), s => { notes = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeContacts'), s => { contacts = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeAmounts'), s => {
-    amounts = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); syncTotal();
+    amounts = s.docs.map(d => ({ id: d.id, ...d.data() })); amountsLoaded = true; renderOrg(); syncTotal();
   }, () => {}));
-  adminUnsubs.push(onSnapshot(collection(db, 'confirmed'), s => { confirmed = Object.fromEntries(s.docs.map(d => [d.id, d.data().amount])); renderOrg(); syncTotal(); }, () => {}));
+  adminUnsubs.push(onSnapshot(collection(db, 'confirmed'), s => { confirmed = Object.fromEntries(s.docs.map(d => [d.id, d.data().amount])); confirmedLoaded = true; renderOrg(); syncTotal(); }, () => {}));
 }
 async function prefill() {
   if (!user) return;

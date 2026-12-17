@@ -46,9 +46,10 @@ service cloud.firestore {
         && ((!exists(amtPath()) && request.resource.data.pledgeTotal == base + counted(getAfter(amtPath()).data.amount))
           || (exists(amtPath()) && request.resource.data.pledgeTotal == base + counted(getAfter(amtPath()).data.amount) - counted(get(amtPath()).data.amount)));
     }
-    // Every pledge counts toward the public total (large ones are followed up by organizers).
+    // A visitor's own pledge moves the public total only if it's under $25,000. Larger pledges are
+    // added by organizer pages once an organizer confirms the amount (collection "confirmed").
     function counted(a) {
-      return a;
+      return a < 25000 ? a : 0;
     }
 
     // Public pledge signatures: one per visitor, written only by that visitor.
