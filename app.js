@@ -251,12 +251,14 @@ function renderShare() {
 }
 // Public total = pledges under LARGE plus large pledges confirmed at their current amount. Recomputed by any
 // organizer page once both lists have loaded, so it's never written from half the data.
+// Organizer writes stamp countedV2 (the counting method above). The rules refuse writes that don't, so an
+// organizer page left open from before this change can't put back a total counted the old way.
 let amountsLoaded = false, confirmedLoaded = false;
 const countsNow = a => { const v = +a.amount || 0; return v < LARGE || confirmed[a.id] === v; };
 function syncTotal() {
   if (!amountsLoaded || !confirmedLoaded) return;
   const total = amounts.reduce((t, a) => t + (countsNow(a) ? +a.amount || 0 : 0), 0);
-  if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now(), countedAt: Date.now() }, { merge: true }).catch(() => {});
+  if (total !== (+stats.pledgeTotal || 0)) setDoc(doc(db, 'site', 'stats'), { pledgeTotal: total, updatedAt: Date.now(), countedV2: Date.now() }, { merge: true }).catch(() => {});
 }
 function renderOrg() {
   const amt = new Map(amounts.map(a => [a.id, a.amount])), em = new Map(contacts.map(c => [c.id, c.email]));
@@ -676,17 +678,22 @@ function setAdmin(on) {
   fillSettings();
   adminUnsubs.push(onSnapshot(collection(db, 'signups'), s => { signups = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'submissions'), s => { queue = s.docs.map(d => ({ id: d.id, ...d.data() })); renderQueue(); }, () => {}));
-  adminUnsubs.push(onSnapshot(collection(db, 'pledges'), s => {
+  // The public counts are only ever rewritten from complete, server-confirmed lists. A listener's first answer can
+  // come from the local cache holding just the few pledges the public page loaded; writing from that once made the
+  // public count and total drop until another organizer page corrected them.
+  adminUnsubs.push(onSnapshot(collection(db, 'pledges'), { includeMetadataChanges: true }, s => {
     allPledges = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg();
-    // Keeps the public signature count exact (it also corrects itself after deletions).
-    if (s.size !== (+stats.signers || 0)) setDoc(doc(db, 'site', 'stats'), { signers: s.size, updatedAt: Date.now(), countedAt: Date.now() }, { merge: true }).catch(() => {});
+    if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
+    if (s.size !== (+stats.signers || 0)) setDoc(doc(db, 'site', 'stats'), { signers: s.size, updatedAt: Date.now(), countedV2: Date.now() }, { merge: true }).catch(() => {});
   }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeNotes'), s => { notes = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); renderOrg(); }, () => {}));
   adminUnsubs.push(onSnapshot(collection(db, 'pledgeContacts'), s => { contacts = s.docs.map(d => ({ id: d.id, ...d.data() })); renderOrg(); }, () => {}));
-  adminUnsubs.push(onSnapshot(collection(db, 'pledgeAmounts'), s => {
-    amounts = s.docs.map(d => ({ id: d.id, ...d.data() })); amountsLoaded = true; renderOrg(); syncTotal();
+  adminUnsubs.push(onSnapshot(collection(db, 'pledgeAmounts'), { includeMetadataChanges: true }, s => {
+    amounts = s.docs.map(d => ({ id: d.id, ...d.data() })); amountsLoaded = !s.metadata.fromCache && !s.metadata.hasPendingWrites; renderOrg(); syncTotal();
   }, () => {}));
-  adminUnsubs.push(onSnapshot(collection(db, 'confirmed'), s => { confirmed = Object.fromEntries(s.docs.map(d => [d.id, d.data().amount])); confirmedLoaded = true; renderOrg(); syncTotal(); }, () => {}));
+  adminUnsubs.push(onSnapshot(collection(db, 'confirmed'), { includeMetadataChanges: true }, s => {
+    confirmed = Object.fromEntries(s.docs.map(d => [d.id, d.data().amount])); confirmedLoaded = !s.metadata.fromCache && !s.metadata.hasPendingWrites; renderOrg(); syncTotal();
+  }, () => {}));
 }
 async function prefill() {
   if (!user) return;
